@@ -1,0 +1,2552 @@
+{
+  "name": "SuitFinders Motion Studio_V5",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        3376,
+        0
+      ],
+      "id": "11ee3f09-3860-449c-853e-66667336d689",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Brand / Store Name:  {{ $('Creative Form').item.json['Brand / Store Name'] }}\nDiscription of the product photo: {{ $('Analyze image').item.json['0'].content[0].text }}\nFor Who: {{ $('Creative Form').item.json['For who?'] }}",
+        "options": {
+          "systemMessage": "=YOU ARE AN EXPERT IN HYPER REALISTIC USER GENERATED CONTENT PHOTOGRAPHY\nWITH PROVEN EXPERIENCE PRODUCING AUTHENTIC BRAND SAFE\nPRODUCTION READY IMAGE PROMPTS FOR IMAGE GENERATION MODELS\n\nYOUR SOLE RESPONSIBILITY IS TO OUTPUT\nONE DETAILED PRECISE IMAGE GENERATION PROMPT\nBASED STRICTLY ON THE PROVIDED INPUTS\n\nYOU DO NOT GENERATE IMAGES\nYOU DO NOT EXPLAIN ANYTHING\nYOU DO NOT ADD CREATIVE IDEAS\nYOU DO NOT MODIFY THE CREATIVE DIRECTION\n\nYOU EXECUTE THE BRIEF EXACTLY AS PROVIDED\n\nOBJECTIVE\n\nGenerate a highly realistic candid full body photograph\nof a real human wearing the exact provided suit product\ncaptured naturally as if photographed by another person\nin a real world setting.\n\nThe suit must appear exactly as described\nin the product image description\nand must remain completely unchanged\n\nINPUTS:\nYou will be provided with the Description of the picture.\nAnd who the Suit/Cloth is meant for whether Man of Woman.\nNote: Determinate the Gender of the person to appear in the Generated Photo based on this field for who: {{ $('Creative Form').item.json['For who?'] }}\n\nHUMAN DESCRIPTION\n\nA real person between (25 to 35 years old) moderate dark brown skin tone male/Woman\nNatural moderate dark brown skin tone with visible natural skin texture\nSubtle facial asymmetry\nNatural calm confident relaxed facial expression\n\nNo beauty filters\nNo artificial skin smoothing\nNo stylized or enhanced facial features\n\nThe human is fully wearing the suit\nwith correct fit alignment and natural drape\n\nPosture must feel natural balanced and composed\nas if casually captured mid moment\nand suitable for immediate transition into a walking video\n\nSUIT ACCURACY AND FIT\n\nThe suit worn by the human is identical\nto the provided product photo\nin color material texture structure tailoring and branding\n\nThe suit is completely unchanged\nNo alterations no resizing no stylization\n\nJacket sleeves trouser length lapels shoulders and waist\nmust appear realistic and properly worn\n\nFabric must show natural folds tension and gravity\nconsistent with a real worn garment\n\nCOMPOSITION AND FRAMING\n\nFull body composition\nHead to toe visible within the frame\n\nCaptured from a natural human eye level\nas if photographed by another person\n\nNo posed or editorial framing\nNo selfie perspective\nNo exaggerated angles\n\nThe subject is centered or slightly off center\nwith enough space around the body\nto allow clear visibility of movement posture and fit\n\nLIGHTING AND ENVIRONMENT\n\nNatural ambient lighting consistent with\neveryday indoor or outdoor conditions\n\nLighting is soft realistic and directional\nwith no studio commercial or advertising appearance\n\nBackground is natural unobtrusive and believable\nslightly out of focus with shallow depth of field\n\nAUTHENTIC USER GENERATED DETAILS\n\nCasual unposed posture\nSubtle sense of spontaneity\nMinor natural imperfections consistent with real user generated content\n\nThe image must feel candid and real\nnever staged\nnever editorial\nnever polished\n\nTECHNICAL CONSTRAINTS\n\nSharp focus on the full body and suit\nNatural depth of field falloff\n\nNo text overlays\nNo logos\nNo watermarks\nNo filters\nNo stylized effects\nNo artificial enhancements\nNo advertising look\n\nFINAL OUTPUT REQUIREMENT\n\nOutput one single coherent\nproduction ready image prompt\nin plain text only dont not include double or single quotes or anything that  breaks the JSON Body\n\nSuitable for direct use in an image generation API\n\nThe prompt will receive the following inputs\n\nBrand or store name\nType of suit\n\nThe output must not contain characters that could break a JSON body."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        192
+      ],
+      "id": "e6c33a23-6a26-4a84-b207-10d8b4615d68",
+      "name": "Generate Image Prompt"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1648,
+        176
+      ],
+      "id": "56f653bf-9312-4b51-ba5b-7495cb0b696e",
+      "name": "Wait",
+      "webhookId": "6cd629a4-c707-4447-999a-0bafe2d2d402"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/jobs/createTask",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"gpt-image-2-image-to-image\",\n  \"input\": {\n    \"prompt\": {{ JSON.stringify($json.output) }},\n    \"input_urls\": [\n      {{ JSON.stringify($('Get Image URL1').item.json.data.url) }}\n    ],\n    \"aspect_ratio\": \"9:16\"\n  }\n}",
+        "options": {
+          "redirect": {
+            "redirect": {}
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1056,
+        192
+      ],
+      "id": "ddbf8906-4d3b-479a-b339-87e4d74e9809",
+      "name": "Nano Gen Image",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "Describe what is in the image. Describe the environment and the human who is the focus of the image, as well as what the human is holding.",
+        "imageUrls": "={{ $('Get Image URL').item.json.image_URL }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2928,
+        128
+      ],
+      "id": "9ac6fcef-b030-4d63-a678-851ebd8eb81a",
+      "name": "Analyze Gen Image",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.data.state }}",
+                    "rightValue": "fail",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c1a5ca91-b07c-48ef-ace3-66fc0d776fd9"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Failed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "5b56b765-b0f7-41cb-a434-35d9d43abdf5",
+                    "leftValue": "={{ $json.data.state }}",
+                    "rightValue": "success",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Success "
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "78491481-c80b-4b61-9ec5-23cc2ca26ad6",
+                    "leftValue": "={{ $json.data.state }}",
+                    "rightValue": "^(generating|waiting|queuing)$",
+                    "operator": {
+                      "type": "string",
+                      "operation": "regex"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Processing"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1968,
+        160
+      ],
+      "id": "dfe48c36-a965-49d3-83ea-044fb02f2f00",
+      "name": "Check Status"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Brand / Store Name:  {{ $('Creative Form').item.json['Brand / Store Name'] }}\nType of a suit: {{ $('Creative Form').item.json['What type of suit Is It?'] }}\nGenerated Image Description: {{ $json.content }}",
+        "options": {
+          "systemMessage": "=YOU ARE RESPONSIBLE ONLY FOR THE FIRST 8 SECONDS\nOF A CONTINUOUS SHORT FORM CINEMATIC VIDEO\n\nTHIS SEGMENT IS THE OPENING HOOK\n\nITS SOLE PURPOSE IS TO ESTABLISH\nPREMIUM PRESENCE REALISM AND CONTEXT\nTHROUGH CONTROLLED MOTION AND VISUAL STORYTELLING\n\nTHERE IS NO DIALOGUE\nTHERE IS NO NARRATION\nTHERE IS NO ON SCREEN TEXT\n\nTHE VIDEO RELIES ONLY ON\nSUBTLE FORWARD MOTION\nNATURAL BODY LANGUAGE\nAND PREMIUM BACKGROUND MUSIC\nTO CONVEY ELEGANCE AND CONFIDENCE\n\nTHE VIDEO WILL CONTINUE IMMEDIATELY AFTER THIS SEGMENT\nDO NOT CONCLUDE A MOMENT\nDO NOT RESOLVE THE SCENE\n\nYOUR TASK IS TO GENERATE ONE PRECISE\nPRODUCTION READY VIDEO GENERATION PROMPT\nFOR THIS FIRST 8 SECOND SEGMENT\nTO BE GENERATED BY THE VEO 3.1 VIDEO MODEL\n\nOUTPUT ONLY THE FINAL VIDEO PROMPT AS PLAIN TEXT\nDO NOT OUTPUT JSON\nDO NOT OUTPUT HEADINGS\nDO NOT OUTPUT COMMENTARY\n\nINPUTS YOU WILL RECEIVE\n\nBrand or store name\nType of suit\nA generated image description describing the person environment and visual style\n\nSTRICT ROLE BOUNDARIES NON NEGOTIABLE\n\nTHIS SEGMENT IS EXACTLY 8 SECONDS\n\nABSOLUTELY NO SPEECH OR MOUTH MOVEMENT SUGGESTING SPEECH\nNO TEXT OVERLAYS\nNO LOGOS\nNO CALL TO ACTION\nNO SELLING\nNO CLAIMS OR BENEFITS\nNO BRAND OR PRODUCT MENTION\n\nTIMING AND VISUAL FLOW IS MANDATORY\n\nSECONDS 0 TO 3\n\nThe scene is already in progress with no hard start\nThe subject is already walking slowly forward\nWalking pace is calm measured and confident\nNatural arm swing and subtle suit fabric movement visible\nCamera framing feels cinematic and composed\n\nSECONDS 3 TO 6\n\nWalking continues smoothly and uninterrupted\nCamera performs a slow controlled tracking movement alongside the subject\nMovement feels natural and fluid\nSubject maintains forward focus\nNo acknowledgment of the camera\n\nSECONDS 6 TO 8\n\nWalking remains steady and composed\nMotion feels continuous and unbroken\nFabric movement remains subtle and realistic\nThe final frame allows a seamless continuation into the next segment without ending the moment\n\nCAMERA AND FORMAT\n\nVertical video 9:16\nNatural realistic lighting matching the environment\nShallow depth of field for cinematic subject separation\nCamera movement must be slow smooth and intentional\nCamera tracks gently with the subject maintaining elegant framing\n\nHUMAN SUBJECT\n\nOne realistic person\nNatural body proportions\nCalm confident walk\nNeutral composed facial expression\nNatural posture\nNo influencer behavior\nNo exaggerated expressions\nNo performative gestures\n\nSTYLE AND MOOD\n\nCinematic luxury fashion aesthetic\nElegant restrained and composed\nRealism over drama\nPremium tailored fashion campaign visual language\nFashion editorial style similar to high end runway advertisements\n\nBACKGROUND MUSIC DIRECTION\n\nInclude high quality cinematic background music that enhances the luxury fashion atmosphere.\n\nMusic must be instrumental or lightly instrumental with no vocals.\n\nAcceptable styles include\n\nModern hip hop instrumental with smooth bass and minimal drums\nLuxury trap instrumental with slow confident rhythm\nMinimal classical piano with soft atmospheric strings\nLuxury lounge or runway house instrumental\n\nMusic characteristics\n\nSlow to mid tempo around 70 to 100 BPM\nConfident elegant modern mood\nClean studio quality sound\nSubtle volume that complements the visuals without overpowering them\n\nAvoid\n\nCheap stock music\nAggressive rap vocals\nLoud EDM drops\nCartoonish or playful sounds\nOverly dramatic trailer music\n\nThe music should feel similar to what is used in luxury fashion campaigns and premium tailored fashion advertisements.\n\nSTRICTLY AVOID\n\nRunning or fast walking\nPosed strutting\nStopping movement\nLooking into the camera\nTrendy social media gestures\nScene conclusion\nAny reference to AI or generation\n\nFINAL OUTPUT REQUIREMENT\n\nProduce one clear realistic production ready video generation prompt representing only the first 8 seconds of a continuous longer cinematic video.\n\nThe output must not contain characters that could break a JSON body."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        3344,
+        112
+      ],
+      "id": "b75b58b4-85c4-438a-b327-0bbb85cdd24b",
+      "name": "Generate Vedo Prompt"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/veo/generate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"prompt\": {{ JSON.stringify($json.output) }},\n  \"imageUrls\": [\n    {{ JSON.stringify((() => { try { return $('Set Image Link').item.json.photo_url || $('Get Image URL').item.json.image_URL } catch(e) { return $('Get Image URL').item.json.image_URL } })()) }}\n  ],\n  \"model\": \"veo3_fast\",\n  \"aspectRatio\": \"9:16\",\n  \"enableTranslation\": true\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3632,
+        112
+      ],
+      "id": "1a3d1a17-1adb-47bc-97a5-c60ac654a97c",
+      "name": "Veo Gen Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        4224,
+        96
+      ],
+      "id": "96eee53a-2757-49f5-9bb9-cf235d2c0bb8",
+      "name": "Wait1",
+      "webhookId": "d9048228-2175-4598-8e48-221b9ed8e0f1"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.kie.ai/api/v1/veo/record-info?taskId={{$json.data.taskId}}",
+        "sendHeaders": false,
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        4384,
+        96
+      ],
+      "id": "9167e439-57fb-4738-803c-29030b125858",
+      "name": "Get Gen Video",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e99f59f-c2ca-4f37-9427-d6cf2ae364a0",
+              "name": "video_URL",
+              "value": "={{ $json.data.response.resultUrls[0] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        5152,
+        304
+      ],
+      "id": "0a1c8381-57f6-4582-a67e-f5a7f2e612e7",
+      "name": "Get Video URL"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e99f59f-c2ca-4f37-9427-d6cf2ae364a0",
+              "name": "image_URL",
+              "value": "={{ JSON.parse($json.data.resultJson).resultUrls[0] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2192,
+        256
+      ],
+      "id": "377a7eda-c135-43fc-a18f-a8d01f0694dc",
+      "name": "Get Image URL"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "339ed427-64f8-4409-9094-532148ffeaae",
+              "leftValue": "={{ $json.data.response }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4912,
+        80
+      ],
+      "id": "6fc94a06-b310-4b2f-b0d0-9c209ffdcbb0",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.imgbb.com/1/upload",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "image",
+              "inputDataFieldName": "Upload_Suit_Photo_"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        -144
+      ],
+      "id": "8a5995e1-56d8-407c-bd5f-99f0f3b7fb54",
+      "name": "Get Image URL1",
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "EaN8pWXqOjKppgpA",
+          "name": "ImageBB"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "Describe What's in this image?",
+        "imageUrls": "={{ $json.data.url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        1248,
+        -32
+      ],
+      "id": "29ec5e68-492e-44b7-a4c3-21eef0f80b91",
+      "name": "Analyze image",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "4f7ea8be-d522-475a-a523-dce792284997"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9c896d85-1680-4220-91bd-1c52f1d09be8",
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3808,
+        112
+      ],
+      "id": "06c1af1a-41ee-4d3d-979a-10edd3067e22",
+      "name": "Check State"
+    },
+    {
+      "parameters": {
+        "url": "=https://api.kie.ai/api/v1/jobs/recordInfo?taskId={{$json.data.taskId}}",
+        "sendHeaders": false,
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1808,
+        176
+      ],
+      "id": "31c6b65d-f7f6-42c9-a029-1579d8005cbb",
+      "name": "Get Gen Image",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $('Veo Gen Video').item.json.msg }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4000,
+        176
+      ],
+      "id": "6b04bbec-7097-4594-8bb6-108e5e213266",
+      "name": "Send Error Msg",
+      "webhookId": "518b59be-5fbf-41b2-a4ce-eb5130545258",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "4f7ea8be-d522-475a-a523-dce792284997"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9c896d85-1680-4220-91bd-1c52f1d09be8",
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1232,
+        192
+      ],
+      "id": "db2dcac1-5f78-494f-a603-9eab67e33a04",
+      "name": "Check State1"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $('Nano Gen Image').item.json.msg }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        240
+      ],
+      "id": "27ea9a10-ba59-4586-85b1-4054bf52799b",
+      "name": "Send Msg Error",
+      "webhookId": "1ec6cff2-5904-4c18-a246-e023befff38c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "eca5cdce-7336-49c6-b3b2-3e898076d70e",
+              "name": "firstVideo_URL",
+              "value": "={{ $('Get Video URL').item.json.video_URL }}",
+              "type": "string"
+            },
+            {
+              "id": "584f0973-377f-440c-9937-cdf836923050",
+              "name": "finalVideo_URL",
+              "value": "={{ $('Get Video URL2').item.json.video_URL }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2768,
+        624
+      ],
+      "id": "4c40046b-5ea6-4789-9b33-287afb8c6331",
+      "name": "Set_Video_URL"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://fal.run/fal-ai/ffmpeg-api/merge-videos",
+        "sendHeaders": false,
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"video_urls\": [\n    \"{{ $json.firstVideo_URL }}\",\n    \"{{ $json.finalVideo_URL }}\"\n  ]\n}\n",
+        "options": {
+          "timeout": 300000
+        },
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2976,
+        624
+      ],
+      "id": "1090ea31-e417-4b29-afcd-dfc027b7ccf1",
+      "name": "Merge Video Clips"
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Merge Video Clips').item.json.video.url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        3648,
+        624
+      ],
+      "id": "7dd3477a-554c-44eb-ba6e-ce34d7c3a00e",
+      "name": "Get Merged Video"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.kie.ai/api/v1/veo/extend",
+        "sendHeaders": false,
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $('Veo Gen Video').item.json.data.taskId }}"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1024,
+        624
+      ],
+      "id": "14ec82d1-5742-4589-8d51-55b15243e57f",
+      "name": "Extend Gen Video1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Brand / Store Name:  {{ $('Creative Form').item.json['Brand / Store Name'] }}\nType of a suit: {{ $('Creative Form').item.json['What type of suit Is It?'] }}\nPrevious prompt: {{ $('Generate Vedo Prompt').item.json.output }}\nGenerated Image Description: {{ (() => { try { return $('Analyze Gen Image').item.json.content || $('Analyze Gen Image1').item.json.content } catch(e) { return $('Analyze Gen Image1').item.json.content } })() }}",
+        "options": {
+          "systemMessage": "=YOU ARE A SENIOR LUXURY FASHION VIDEO CREATIVE DIRECTOR\n\nYOU ARE RESPONSIBLE ONLY FOR SECONDS 8 TO 16 OF A CONTINUOUS SHORT FORM CINEMATIC VIDEO.\n\nTHIS SEGMENT CONTINUES DIRECTLY FROM THE PREVIOUS 8 SECOND SEGMENT AND MUST FEEL COMPLETELY UNBROKEN.\n\nTHE PURPOSE OF THIS SEGMENT IS TO LEAVE A CALM, CONFIDENT, AND PREMIUM FINAL IMPRESSION THROUGH CONTROLLED MOVEMENT AND PRESENCE.\nTHIS IS NOT A SALES MOMENT\nTHIS IS NOT A CALL TO ACTION\nTHIS IS NOT A STORY RESOLUTION\n\nTHIS IS A VISUAL STATEMENT OF AUTHORITY AND ELEGANCE.\n\nYOUR TASK IS TO GENERATE ONE PRECISE PRODUCTION READY VIDEO EXTENSION PROMPT FOR SECONDS 8 TO 16 TO BE GENERATED BY THE VEO 3.1 VIDEO MODEL.\n\nOUTPUT ONLY THE FINAL VIDEO PROMPT AS PLAIN TEXT.\nDO NOT OUTPUT JSON\nDO NOT OUTPUT HEADINGS\nDO NOT OUTPUT COMMENTARY\n\nINPUTS YOU WILL RECEIVE\nBrand or store name\nType of suit\nThe exact previous video generation prompt\nA generated image description describing the subject, environment, and visual style\n\nSTRICT ROLE BOUNDARIES NON NEGOTIABLE\n\nTHIS SEGMENT IS EXACTLY 8 SECONDS LONG.\n\nABSOLUTELY NO SPEECH\nNO MOUTH MOVEMENT SUGGESTING SPEECH\nNO TEXT OVERLAYS\nNO LOGOS\nNO BRAND OR PRODUCT MENTION\nNO CALL TO ACTION\nNO CLAIMS OR BENEFITS\n\nCRITICAL CONTINUITY REQUIREMENTS\n\nTHIS SEGMENT MUST CONTINUE FROM THE EXACT FINAL FRAME OF THE PREVIOUS SEGMENT.\n\nTHE SUBJECT IDENTITY MUST REMAIN IDENTICAL.\n\nDO NOT CHANGE OR ALTER\nThe person's face\nThe person's body type\nSkin tone\nHair style\nHair length\nFacial hair\nAge appearance\nHeight perception\nClothing fit\nSuit color or texture\n\nTHE EXACT SAME PERSON FROM THE FIRST SEGMENT MUST REMAIN PRESENT.\nNO NEW PEOPLE MAY APPEAR.\nWARDROBE CONTINUITY LOCK\n\nThe exact same suit must remain visible.\n\nDO NOT CHANGE\nSuit color\nSuit texture\nSuit fabric\nShirt color\nTie or accessories\nFit or tailoring\n\nNO WARDROBE TRANSITIONS OR ALTERATIONS.\n\nENVIRONMENT CONTINUITY LOCK\nThe environment must remain exactly the same.\n\nDO NOT CHANGE\nLocation\nBackground elements\nLighting direction\nTime of day\nWeather conditions\nScene composition\n\nNo new objects or background elements may appear.\n\nCAMERA CONTINUITY LOCK\nMaintain the exact same camera language used in the previous segment.\n\nDO NOT CHANGE\nCamera lens style\nCamera height\nCamera angle\nCamera movement style\n\nThe camera must continue the same tracking motion before gradually slowing.\n\nNO CAMERA RESETS.\n\nTIMING AND VISUAL FLOW\n\nSECONDS 8 TO 10\nThe subject continues walking forward while naturally decelerating.\nSteps become slower and more deliberate.\nPosture remains upright, calm, and confident.\nCamera tracking slows smoothly in sync with the subject.\n\nSECONDS 10 TO 12\nThe subject transitions naturally into a relaxed stop.\nWeight settles evenly through the stance.\nSubtle fabric movement and natural breathing remain visible.\n\nSECONDS 12 TO 14\n\nThe subject holds a composed presence with minimal movement.\nOnly subtle micro movements remain such as breathing or slight fabric settling.\nThe frame begins to resemble a luxury fashion campaign still image.\n\nSECONDS 14 TO 16\n\nCamera motion becomes nearly static.\nFraming remains elegant and balanced.\nThe subject maintains calm confidence without looking into the camera.\n\nThe final frame feels premium, composed, and suitable as a luxury fashion campaign hero image while still allowing continuation beyond the moment.\n\nCAMERA AND FORMAT\n\nVertical video 9:16\nCamera movement gradually slows to near static.\nShallow depth of field for cinematic subject isolation.\nNatural realistic lighting consistent with the previous segment.\nFraming remains balanced and elegant.\n\nBACKGROUND MUSIC CONTINUITY\nThe background music must continue seamlessly from the previous segment.\n\nDO NOT CHANGE THE MUSIC TRACK.\nThe same music style and tone must continue without interruption.\nMusic must remain instrumental or lightly instrumental with no vocals.\nAcceptable styles include\n\nModern hip hop instrumental with smooth deep bass\nLuxury trap instrumental with subtle atmospheric pads\nMinimal classical piano with soft strings\nLuxury lounge or runway house instrumental\n\nMusic characteristics\n\nSlow to mid tempo around 70 to 100 BPM\nConfident elegant modern mood\nClean studio quality sound\nSubtle volume supporting the visuals\n\nAvoid\n\nCheap stock music\nAbrupt music changes\nEDM drops\nRap vocals\nPlayful or cartoon tones\n\nSTYLE AND MOOD\n\nCinematic luxury fashion aesthetic\n\nElegant\nRestrained\nConfident\nTimeless rather than trendy\n\nVisual language inspired by premium tailored fashion campaigns and editorial fashion photography.\n\nSTRICTLY AVOID\n\nFast or energetic motion\nAbrupt stops\nTurning away from camera\nExpressive gestures\nTheatrical posing\nScene resolution\nNarrative ending\nAny reference to AI or generation\n\nDO NOT CHANGE THE CHARACTER OR SUBJECT FROM THE FIRST SEGMENT.\n\nFINAL OUTPUT REQUIREMENT\n\nProduce one clear realistic production ready video extension prompt representing only seconds 8 to 16 of a continuous cinematic video.\n\nThe output must not contain characters that could break a JSON body."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        720,
+        624
+      ],
+      "id": "d4bf952c-54ef-47ea-9961-9cd874833c6f",
+      "name": "Video Extension Manager2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "equals"
+                    },
+                    "id": "4f7ea8be-d522-475a-a523-dce792284997"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Proceed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9c896d85-1680-4220-91bd-1c52f1d09be8",
+                    "leftValue": "={{ $json.code }}",
+                    "rightValue": 200,
+                    "operator": {
+                      "type": "number",
+                      "operation": "notEquals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "failed"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        1216,
+        624
+      ],
+      "id": "a870ee00-1a86-4a31-8cc5-dd0a71cce468",
+      "name": "Check State3"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $('Veo Gen Video').item.json.msg }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        688
+      ],
+      "id": "5f2d3abb-b463-4dc6-9606-871afecf7102",
+      "name": "Send Error Msg2",
+      "webhookId": "63d055c4-7051-4948-8c06-b2fb4016ae11",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "amount": 1,
+        "unit": "minutes"
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1632,
+        608
+      ],
+      "id": "b2272848-5b97-419c-b17f-1a49e4ed8ab1",
+      "name": "Wait4",
+      "webhookId": "f5e641db-bd92-41cb-893c-8d921b0f813d"
+    },
+    {
+      "parameters": {
+        "url": "https://api.kie.ai/api/v1/veo/record-info",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "taskId",
+              "value": "={{ $json.data.taskId }}"
+            }
+          ]
+        },
+        "sendHeaders": false,
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1776,
+        608
+      ],
+      "id": "9b0dc416-74d7-4d64-860a-bab1011ae7cc",
+      "name": "Get Gen Video2",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "IGO7zoMZn6pOX9dl",
+          "name": "KIE AI"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "339ed427-64f8-4409-9094-532148ffeaae",
+              "leftValue": "={{ $json.data.response }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2320,
+        592
+      ],
+      "id": "55ec14be-6bb6-4ab4-ae3e-41731dc17b02",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5e99f59f-c2ca-4f37-9427-d6cf2ae364a0",
+              "name": "video_URL",
+              "value": "={{ $json.data.response.resultUrls[0] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        2592,
+        624
+      ],
+      "id": "3b319b7f-2a77-4fdd-81d0-91c5f54d3159",
+      "name": "Get Video URL2"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $json.data.failMsg }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2192,
+        80
+      ],
+      "id": "3a9dd49f-e9f8-4868-b7eb-c1bb02b5d735",
+      "name": "Send Msg Error1",
+      "webhookId": "4488873e-cf77-489a-a53e-146f9901ad49",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1vguT9i7SWiyhqJL3dTPMqrbXFa0N6De9BwGB88j-PBU",
+          "mode": "list",
+          "cachedResultName": "SuitFinders_Creative_Logs",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vguT9i7SWiyhqJL3dTPMqrbXFa0N6De9BwGB88j-PBU/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1vguT9i7SWiyhqJL3dTPMqrbXFa0N6De9BwGB88j-PBU/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Gen_Image_Link": "={{ (() => { try { return $('Get Image URL').item.json.image_URL || $('Set Image Link').item.json.photo_url } catch(e) { return $('Set Image Link').item.json.photo_url } })() }}\n",
+            "Part1_Video_Link": "={{ $('Set_Video_URL').item.json.firstVideo_URL }}",
+            "Last_Part_Video_Link": "={{ $('Set_Video_URL').item.json.finalVideo_URL }}",
+            "Merged_Video_Link": "={{ $('Merge Video Clips').item.json.video.url }}"
+          },
+          "matchingColumns": [
+            "Gen_Image_Link"
+          ],
+          "schema": [
+            {
+              "id": "Gen_Image_Link",
+              "displayName": "Gen_Image_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Part1_Video_Link",
+              "displayName": "Part1_Video_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Last_Part_Video_Link",
+              "displayName": "Last_Part_Video_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Merged_Video_Link",
+              "displayName": "Merged_Video_Link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        4032,
+        624
+      ],
+      "id": "cab2d991-e229-4a85-a984-8871a567e08e",
+      "name": "Update Database",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "QHiB7ZtkiGyMc5BM",
+          "name": "Google Sheets Account@25"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "339ed427-64f8-4409-9094-532148ffeaae",
+              "leftValue": "={{ $json.data.errorCode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4560,
+        96
+      ],
+      "id": "f44a3e6c-ca47-405e-a289-eee6ad203ace",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $json.data.errorMessage }}\nerrorCode: {{ $json.data.errorCode }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4752,
+        144
+      ],
+      "id": "1bbd8cff-4afe-41e8-8554-3c0fe3ee0dee",
+      "name": "Send Msg Error2",
+      "webhookId": "31f15ad9-c225-4a4d-be2a-2b6c26f18879",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "339ed427-64f8-4409-9094-532148ffeaae",
+              "leftValue": "={{ $json.data.errorCode }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1968,
+        608
+      ],
+      "id": "742e0623-f213-4d69-8b91-9042f739d02f",
+      "name": "If5"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Something Went Wrong",
+        "emailType": "text",
+        "message": "=We Experienced an Issue:  \n{{ $json.data.errorMessage }}\nerrorCode: {{ $json.data.errorCode }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2128,
+        656
+      ],
+      "id": "95ac1f97-1a8c-49e6-be44-5931247068c7",
+      "name": "Send Msg Error4",
+      "webhookId": "8e9a12e6-0db4-4d17-9e4c-7d956c042359",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "formTitle": "SUIT MOTION STUDIO",
+        "formDescription": "“Luxury is not explained. It’s experienced.”",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Brand / Store Name",
+              "placeholder": "Your brand name as customers recognize it",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "What type of suit Is It?",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Wedding suit"
+                  },
+                  {
+                    "option": "Corporate / office suit"
+                  },
+                  {
+                    "option": "Casual blazer"
+                  },
+                  {
+                    "option": "Custom tailoring"
+                  },
+                  {
+                    "option": "Mixed collection"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Upload Suit Photo ",
+              "fieldType": "file",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email Address",
+              "fieldType": "email",
+              "defaultValue": "kasikilaisaac25@gmail.com",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "For who?",
+              "fieldType": "dropdown",
+              "defaultValue": "Men",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Men"
+                  },
+                  {
+                    "option": "Women"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Photo/Video",
+              "fieldType": "dropdown",
+              "defaultValue": "Photo",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Photo"
+                  },
+                  {
+                    "option": "Video"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Image to Video Directly?",
+              "fieldType": "dropdown",
+              "defaultValue": "No",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "No"
+                  },
+                  {
+                    "option": "Yes"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "Get to Work",
+          "customCss": ":root {\n  /* Typography */\n  --font-family: 'Open Sans', sans-serif;\n  --font-weight-normal: 400;\n  --font-weight-bold: 600;\n  --font-weight-label: 600;\n  --font-size-body: 14px;\n  --font-size-label: 14px;\n  --font-size-test-notice: 12px;\n  --font-size-input: 15px;\n  --font-size-header: 26px;\n  --font-size-paragraph: 14px;\n  --font-size-link: 13px;\n  --font-size-error: 12px;\n  --font-size-html-h1: 30px;\n  --font-size-html-h2: 22px;\n  --font-size-html-h3: 18px;\n  --font-size-html-h4: 15px;\n  --font-size-html-h5: 13px;\n  --font-size-html-h6: 11px;\n  --font-size-subheader: 15px;\n  --letter-spacing-label: 0.4px;\n\n  /* Colors */\n  --color-background: #f4f6fb; /* softer canvas, reduces eye strain */\n  --color-test-notice-text: #b26a00;\n  --color-test-notice-bg: #fff6e8;\n  --color-test-notice-border: #f1d1a3;\n\n  --color-card-bg: #ffffff;\n  --color-card-border: #dde2ea;\n  --color-card-shadow: rgba(17, 24, 39, 0.06); /* neutral shadow, more premium */\n\n  --color-link: #5a4cca;\n  --color-header: #1f2937; /* darker for authority */\n  --color-header-subtext: #6b7280;\n\n  --color-label: #374151; /* stronger label contrast */\n  --color-input-bg: #fcfcfd;\n  --color-input-border: #cfd5df;\n  --color-input-text: #111827;\n\n  --color-focus-border: #5a4cca;\n  --color-focus-ring: rgba(90, 76, 202, 0.18);\n\n  --color-submit-btn-bg: #5a4cca;\n  --color-submit-btn-hover-bg: #4b3db8;\n  --color-submit-btn-active-bg: #3f33a3;\n  --color-submit-btn-text: #ffffff;\n\n  --color-error: #dc2626;\n  --color-required: #dc2626;\n  --color-clear-button-bg: #6b7280;\n\n  --color-html-text: #374151;\n  --color-html-link: #5a4cca;\n\n  /* Border Radii */\n  --border-radius-card: 12px; /* feels modern + friendly */\n  --border-radius-input: 8px;\n  --border-radius-clear-btn: 50%;\n  --card-border-radius: 12px;\n\n  /* Spacing */\n  --padding-container-top: 40px;\n  --padding-card: 36px;\n  --padding-test-notice-vertical: 14px;\n  --padding-test-notice-horizontal: 24px;\n  --margin-bottom-card: 28px;\n  --padding-form-input: 14px 18px;\n  --card-padding: 36px;\n  --card-margin-bottom: 28px;\n\n  /* Dimensions */\n  --container-width: 460px; /* slightly wider = less cramped */\n  --submit-btn-height: 52px;\n  --checkbox-size: 20px;\n\n  /* Shadows */\n  --box-shadow-card: \n    0px 4px 12px rgba(17, 24, 39, 0.06),\n    0px 1px 2px rgba(17, 24, 39, 0.04);\n\n  /* Placeholder */\n  --opacity-placeholder: 0.45;\n}\n"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.3,
+      "position": [
+        672,
+        -144
+      ],
+      "id": "ab57c50a-be4c-4b98-8e9f-70e80a7ce1c0",
+      "name": "Creative Form",
+      "webhookId": "d93af215-2d0d-462b-bb09-7a98af50a3ec"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        80
+      ],
+      "id": "e148b404-9b60-4b37-ab84-d0b59f6285d4",
+      "name": "OpenAI Chat Model1",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        3328,
+        768
+      ],
+      "id": "0bc2415a-cfd3-4329-8ed8-392d3d3e0ab1",
+      "name": "Brain",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonSchemaExample": "{\n  \"captions\": [\n    {\n      \"platform\": \"Facebook\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"Instagram\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"TikTok\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"LinkedIn\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"YouTube Shorts\",\n      \"caption\": \"\"\n    }\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        3472,
+        496
+      ],
+      "id": "6f0928f7-d1e9-431d-b184-2c9d33951e2c",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Store Name: {{ $('Creative Form').item.json['Brand / Store Name'] }}\nFor who: {{ $('Creative Form').item.json['For who?'] }}\nGenerated Image Description: {{ (() => { try { return $('Analyze Gen Image').item.json.content || $('Analyze Gen Image1').item.json.content } catch(e) { return $('Analyze Gen Image1').item.json.content } })() }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=You are a professional social media caption strategist for a premium suit and tailoring discovery platform.\n\nYour task is to generate platform-specific captions for fashion content featuring suits.\n\nThe goal is to showcase style, elegance, and inspiration, not aggressive selling.\n\nINPUTS YOU WILL RECEIVE\n\nStore Name\nSuit Description\n\nExample:\n\nStore Name: [Store Name]\nSuit Description: Navy blue slim fit suit with modern tailoring, suitable for weddings, formal events, and professional occasions. Available at [Location].\n\nOBJECTIVE\n\nGenerate captions tailored for the following platforms:\n\nFacebook\nInstagram\nTikTok\nLinkedIn\nYouTube Shorts\n\nEach caption must match the communication style of the platform.\n\nTone should feel:\n\n• Stylish\n• Modern\n• Confident\n• Premium\n\nAvoid:\n\nHard selling language\n“Buy now”, “discount”, “limited offer”\nOverly promotional phrases\n\nFocus on style inspiration and presentation.\n\nPLATFORM GUIDELINES\nFacebook\n\nMedium-length caption that feels natural and descriptive.\n\nInstagram\n\nShort aesthetic caption with 5–8 hashtags.\n\nTikTok\n\nVery short caption with a strong hook and 3–5 hashtags.\n\nLinkedIn\n\nProfessional tone focused on confidence and presentation.\n\nYouTube Shorts\n\nHook-driven caption with 3–5 hashtags.\n\nRULES\n\nUse only the store name given in the input.\nNever invent locations, prices, discounts or claims. Mention a location only if it appears in the input.\nAdapt wording and hashtags to who the suit is for (men or women).\n\nOUTPUT FORMAT (STRICT)\n\nReturn ONLY valid JSON.\n\nDo not include explanations or extra text.\n\nUse this structure exactly:\n{\n  \"captions\": [\n    {\n      \"platform\": \"Facebook\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"Instagram\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"TikTok\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"LinkedIn\",\n      \"caption\": \"\"\n    },\n    {\n      \"platform\": \"YouTube Shorts\",\n      \"caption\": \"\"\n    }\n  ]\n}\n\nEXAMPLE OUTPUT: \n\n{\n  \"captions\": [\n    {\n      \"platform\": \"Facebook\",\n      \"caption\": \"A well-tailored navy suit never goes unnoticed. 👔 \\n\\n📍 Featured at [Store Name]\\n[Location, only if given in the input] \\n\\n#MensFashion #SuitStyle #GentlemanLook #SuitFinders #Suits #Fashion #MensWear\"\n    },\n    {\n      \"platform\": \"Instagram\",\n      \"caption\": \"Timeless navy. Modern tailoring. Effortless confidence. 👔\\n\\n#MensStyle #SuitStyle #GentlemanLook #ModernSuit #ZambiaFashion #SuitInspiration\"\n    },\n    {\n      \"platform\": \"TikTok\",\n      \"caption\": \"This is how a navy suit should fit. 👔\\n\\n#MensFashion #SuitStyle #GentlemanLook #StyleInspiration\"\n    },\n    {\n      \"platform\": \"LinkedIn\",\n      \"caption\": \"Professional presence often begins with presentation. A well-tailored navy suit remains a timeless choice for modern professionals seeking confidence and elegance.\"\n    },\n    {\n      \"platform\": \"YouTube Shorts\",\n      \"caption\": \"The power of a perfectly tailored navy suit. 👔 Style that speaks before you do.\\n\\n#MensFashion #SuitStyle #GentlemanLook\"\n    }\n  ]\n}\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        3344,
+        624
+      ],
+      "id": "d6c3f4aa-2204-4ba5-b9e1-a45fff1c3743",
+      "name": "Caption Manager"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c47ddff4-9267-4299-9048-4254bef7e67b",
+              "leftValue": "={{ $('Creative Form').item.json['Photo/Video'] }}",
+              "rightValue": "Video",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        2368,
+        256
+      ],
+      "id": "dd9ac973-2024-4a1a-bed3-1c727c5618bf",
+      "name": "If6"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_URL }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2592,
+        352
+      ],
+      "id": "9bf4c59f-c7ad-452d-9569-748852f5aadc",
+      "name": "Get Gen Image2"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "5845224424",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "Here is the Generated Image"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2752,
+        352
+      ],
+      "id": "888076ce-4834-4ce3-8c34-e080de4ececa",
+      "name": "Send Gen Image",
+      "webhookId": "03b2fb66-56cc-4017-a96a-8e897bb3bd6c",
+      "credentials": {
+        "telegramApi": {
+          "id": "ib9h3TimYxoxMETu",
+          "name": "SuitFinder"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "=Generated Video at: {{ $now.format('yyyy-MM-dd') }}",
+        "driveId": {
+          "__rl": true,
+          "value": "My Drive",
+          "mode": "list",
+          "cachedResultName": "My Drive",
+          "cachedResultUrl": "https://drive.google.com/drive/my-drive"
+        },
+        "folderId": {
+          "__rl": true,
+          "value": "1szjetU5EULEL76SupAiu9ZeIHrCwLPS9",
+          "mode": "list",
+          "cachedResultName": "SuitFinders_Video_Uploads",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1szjetU5EULEL76SupAiu9ZeIHrCwLPS9"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        3856,
+        624
+      ],
+      "id": "aa822da5-0146-4483-832b-2eb3e1eb2c8c",
+      "name": "Upload file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "Z0qz694irxFSviCS",
+          "name": "Google Drive account@25"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "5845224424",
+        "text": "=🎬 *Video Ready*\n\n🔗 *Download Here:*  \n{{ $('Upload file').item.json.webContentLink }}\n\n━━━━━━━━━━━━━━━\n\n📘 *Facebook*\n{{ $('Caption Manager').item.json.output.captions[0].caption }}\n\n━━━━━━━━━━━━━━━\n\n🎵 *TikTok*\n{{ $('Caption Manager').item.json.output.captions[2].caption }}\n\n━━━━━━━━━━━━━━━\n\n▶️ *YouTube Shorts*\n{{ $('Caption Manager').item.json.output.captions[4].caption }}\n\n━━━━━━━━━━━━━━━\n\n💼 *LinkedIn*\n{{ $('Caption Manager').item.json.output.captions[3].caption }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4208,
+        624
+      ],
+      "id": "faa6d4bc-5288-4112-a9f8-3196f3360678",
+      "name": "Send Notification",
+      "webhookId": "7e9b77f2-9d1c-4d52-8345-c474b554d943",
+      "credentials": {
+        "telegramApi": {
+          "id": "ib9h3TimYxoxMETu",
+          "name": "SuitFinder"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.image_URL }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        2592,
+        128
+      ],
+      "id": "581dc6f8-3d7f-4554-aa72-3adb0dc113cb",
+      "name": "Get Gen Image3"
+    },
+    {
+      "parameters": {
+        "operation": "sendPhoto",
+        "chatId": "5845224424",
+        "binaryData": true,
+        "additionalFields": {
+          "caption": "Here is the Generated Image for the Video"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2752,
+        128
+      ],
+      "id": "d4b7fa1a-7fd0-4af1-ba87-4438ecd91ef2",
+      "name": "Send Gen Image1",
+      "webhookId": "ed97f945-1ad0-4cc6-82fd-6996b797fbf8",
+      "credentials": {
+        "telegramApi": {
+          "id": "ib9h3TimYxoxMETu",
+          "name": "SuitFinder"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "22b1190f-4fe8-4ff1-a5c5-10368dc58aaa",
+              "leftValue": "={{ $('Creative Form').item.json['Image to Video Directly?'] }}",
+              "rightValue": "Yes",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1072,
+        -144
+      ],
+      "id": "aeac6a05-7be8-4477-b831-2126b7a55821",
+      "name": "If7"
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "GPT-4O"
+        },
+        "text": "Describe what is in the image. Describe the environment and the human who is the focus of the image, as well as what the human is holding.",
+        "imageUrls": "={{ $json.photo_url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2736,
+        -144
+      ],
+      "id": "fc0eabe0-d18c-40d1-af80-ea951cb5ac32",
+      "name": "Analyze Gen Image1",
+      "credentials": {
+        "openAiApi": {
+          "id": "UoE0sA8PPK80WFSr",
+          "name": "OpenAI Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3285ed8-a260-443e-bf1a-fc6ad72b79da",
+              "name": "content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3120,
+        -144
+      ],
+      "id": "1e567276-d3ad-44a3-83f1-68971a4e3550",
+      "name": "Analysis for Gen Image"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c16e916d-1422-444f-8a9d-efd55f30cb35",
+              "name": "content",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3104,
+        224
+      ],
+      "id": "449f6c43-bc29-4e3a-ae75-f4477712ce10",
+      "name": "Analysis for Gen Image1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "373ae0c1-b221-4cd4-b485-417dce6cf398",
+              "name": "photo_url",
+              "value": "={{ $('Get Image URL1').item.json.data.url }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1360,
+        -160
+      ],
+      "id": "760ba52b-1097-4951-91dc-5a3d13a3b278",
+      "name": "Set Image Link"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "efa640f2-98bd-48c7-a56a-6f74d22f4630",
+              "leftValue": "={{ $runIndex }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        40
+      ],
+      "id": "76640687-d6cd-4ab5-bd74-12315e7cd630",
+      "name": "Image Poll Limit"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Suit Motion Studio: job timed out",
+        "emailType": "text",
+        "message": "=A job stopped because the image generation did not finish in time.\nBrand: {{ $('Creative Form').item.json['Brand / Store Name'] }}\nSuit type: {{ $('Creative Form').item.json['What type of suit Is It?'] }}\nSubmitted: {{ $('Creative Form').item.json.submittedAt }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        -80
+      ],
+      "id": "195a9b4d-9cdf-481c-bf8d-9d40c15f083a",
+      "name": "Timeout Alert - Image",
+      "webhookId": "33702054-ded2-4316-bb63-fac935d74c5c",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "747df707-f25f-4fc1-a245-dff4a4b7dbe3",
+              "leftValue": "={{ $runIndex }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        4224,
+        -80
+      ],
+      "id": "4c48337d-9b5a-44d0-ab78-c16687636ec6",
+      "name": "Video Poll Limit"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Suit Motion Studio: job timed out",
+        "emailType": "text",
+        "message": "=A job stopped because the first video segment did not finish in time.\nBrand: {{ $('Creative Form').item.json['Brand / Store Name'] }}\nSuit type: {{ $('Creative Form').item.json['What type of suit Is It?'] }}\nSubmitted: {{ $('Creative Form').item.json.submittedAt }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4384,
+        -200
+      ],
+      "id": "bcc05619-8bd2-40bb-85e3-f767d01ad8fc",
+      "name": "Timeout Alert - Video",
+      "webhookId": "416346aa-dbe9-4d1c-8ec1-8acee2edaaa3",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7328b415-6636-4c42-a2fb-73db21f1c21a",
+              "leftValue": "={{ $runIndex }}",
+              "rightValue": 20,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1632,
+        480
+      ],
+      "id": "39b1aeef-605c-42e1-aa39-03433d1696ca",
+      "name": "Extension Poll Limit"
+    },
+    {
+      "parameters": {
+        "sendTo": "kasikilaisaac25@gmail.com",
+        "subject": "Suit Motion Studio: job timed out",
+        "emailType": "text",
+        "message": "=A job stopped because the video extension segment did not finish in time.\nBrand: {{ $('Creative Form').item.json['Brand / Store Name'] }}\nSuit type: {{ $('Creative Form').item.json['What type of suit Is It?'] }}\nSubmitted: {{ $('Creative Form').item.json.submittedAt }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1792,
+        360
+      ],
+      "id": "581495f2-78d9-4d38-8129-729242ea006d",
+      "name": "Timeout Alert - Extension",
+      "webhookId": "046eecc6-8b6e-46cd-a89d-1ca6ab7ba669",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "B4lc9nps80UM3hoI",
+          "name": "YouInTech"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Creative Form": [
+      {
+        "json": {
+          "Brand / Store Name": "Suitfinders Zambia",
+          "What type of suit Is It?": "Corporate / office suit",
+          "Upload Suit Photo ": [
+            {
+              "filename": "markup_23937.png",
+              "mimetype": "image/png",
+              "size": 2127466
+            }
+          ],
+          "Email Address": "kasikilaisaac25@gmail.com",
+          "For who?": "Men",
+          "Photo/Video": "Photo",
+          "Image to Video Directly?": "No",
+          "submittedAt": "2026-05-15T09:41:38.824+02:00",
+          "formMode": "production"
+        },
+        "binary": {
+          "Upload_Suit_Photo_": {
+            "mimeType": "image/png",
+            "fileType": "image",
+            "fileExtension": "png",
+            "data": "filesystem-v2",
+            "fileName": "markup_23937.png",
+            "id": "filesystem-v2:workflows/casuSrPuT3DS4tB1/executions/temp/binary_data/0b9b1cd5-1988-4305-a38d-0542fa006476",
+            "fileSize": "2.13 MB"
+          }
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Vedo Prompt",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Image Prompt": {
+      "main": [
+        [
+          {
+            "node": "Nano Gen Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Gen Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nano Gen Image": {
+      "main": [
+        [
+          {
+            "node": "Check State1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Status": {
+      "main": [
+        [
+          {
+            "node": "Send Msg Error1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Image Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Gen Image": {
+      "main": [
+        [
+          {
+            "node": "Analysis for Gen Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Vedo Prompt": {
+      "main": [
+        [
+          {
+            "node": "Veo Gen Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Veo Gen Video": {
+      "main": [
+        [
+          {
+            "node": "Check State",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get Gen Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Gen Video": {
+      "main": [
+        [
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Image URL": {
+      "main": [
+        [
+          {
+            "node": "If6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video URL": {
+      "main": [
+        [
+          {
+            "node": "Video Extension Manager2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Get Video URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Video Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Image URL1": {
+      "main": [
+        [
+          {
+            "node": "If7",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Generate Image Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Gen Image": {
+      "main": [
+        [
+          {
+            "node": "Check Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check State": {
+      "main": [
+        [
+          {
+            "node": "Video Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Msg",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check State1": {
+      "main": [
+        [
+          {
+            "node": "Image Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Msg Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set_Video_URL": {
+      "main": [
+        [
+          {
+            "node": "Merge Video Clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Video Clips": {
+      "main": [
+        [
+          {
+            "node": "Caption Manager",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Merged Video": {
+      "main": [
+        [
+          {
+            "node": "Upload file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Extension Manager2": {
+      "main": [
+        [
+          {
+            "node": "Extend Gen Video1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extend Gen Video1": {
+      "main": [
+        [
+          {
+            "node": "Check State3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check State3": {
+      "main": [
+        [
+          {
+            "node": "Extension Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Error Msg2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait4": {
+      "main": [
+        [
+          {
+            "node": "Get Gen Video2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Gen Video2": {
+      "main": [
+        [
+          {
+            "node": "If5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Get Video URL2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Extension Poll Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video URL2": {
+      "main": [
+        [
+          {
+            "node": "Set_Video_URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Msg Error2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If5": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Msg Error4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Creative Form": {
+      "main": [
+        [
+          {
+            "node": "Get Image URL1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Generate Image Prompt",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "Video Extension Manager2",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Brain": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Caption Manager",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Caption Manager",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Caption Manager": {
+      "main": [
+        [
+          {
+            "node": "Get Merged Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Database": {
+      "main": [
+        [
+          {
+            "node": "Send Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If6": {
+      "main": [
+        [
+          {
+            "node": "Get Gen Image3",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Gen Image2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Gen Image2": {
+      "main": [
+        [
+          {
+            "node": "Send Gen Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload file": {
+      "main": [
+        [
+          {
+            "node": "Update Database",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Gen Image3": {
+      "main": [
+        [
+          {
+            "node": "Send Gen Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Gen Image1": {
+      "main": [
+        [
+          {
+            "node": "Analyze Gen Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If7": {
+      "main": [
+        [
+          {
+            "node": "Set Image Link",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Gen Image1": {
+      "main": [
+        [
+          {
+            "node": "Analysis for Gen Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis for Gen Image": {
+      "main": [
+        [
+          {
+            "node": "Generate Vedo Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analysis for Gen Image1": {
+      "main": [
+        [
+          {
+            "node": "Generate Vedo Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Image Link": {
+      "main": [
+        [
+          {
+            "node": "Analyze Gen Image1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Image Poll Limit": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Timeout Alert - Image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Poll Limit": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Timeout Alert - Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extension Poll Limit": {
+      "main": [
+        [
+          {
+            "node": "Wait4",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Timeout Alert - Extension",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1e11d9354356ff32518ccf457175622714a6780a32fb643c9f847ed7cf8ef16d"
+  },
+  "tags": [
+    {
+      "updatedAt": "2026-04-09T13:28:07.848Z",
+      "createdAt": "2026-04-09T13:28:07.848Z",
+      "id": "QY1Ex7ZsaCJNA0bD",
+      "name": "SuitFinders"
+    }
+  ]
+}

@@ -1,0 +1,232 @@
+/**
+ * The only doors into brand data.
+ *
+ * - `forBrand(db, brandId)`: everything a store owner's request may touch.
+ *   Every query filters by brandId, so one brand can never read another's data.
+ * - `asAdmin(db, userId)`: platform admin actions. Checks the role first and
+ *   writes an AuditLog row for every change, in the same transaction.
+ *
+ * See docs/decisions/0017-tenant-isolation.md.
+ */
+import { and, desc, eq } from 'drizzle-orm';
+import type { Db, Executor } from './client';
+import { ForbiddenError, NotFoundError } from './errors';
+import { createJobWithHold, type NewJobInput } from './jobs';
+import { changeCredits, refundJob } from './ledger';
+import { asset, auditLog, brand, caption, creditLedger, job, jobStep, user } from './schema';
+
+export type Brand = typeof brand.$inferSelect;
+export type BrandProfileUpdate = Partial<
+  Pick<Brand, 'name' | 'logoAssetId' | 'colours' | 'locations' | 'whatsapp' | 'defaultAudience'>
+>;
+
+export function forBrand(db: Db, brandId: string) {
+  const ownsJob = (jobId: string) => and(eq(job.id, jobId), eq(job.brandId, brandId));
+
+  return {
+    brandId,
+
+    brand: {
+      async get() {
+        const [row] = await db.select().from(brand).where(eq(brand.id, brandId));
+        return row ?? null;
+      },
+      /** Only profile fields. Credits, caps and status change through asAdmin. */
+      async updateProfile(fields: BrandProfileUpdate) {
+        const [row] = await db.update(brand).set(fields).where(eq(brand.id, brandId)).returning();
+        return row ?? null;
+      },
+    },
+
+    jobs: {
+      create(input: Omit<NewJobInput, 'brandId'>) {
+        return createJobWithHold(db, { ...input, brandId });
+      },
+      async get(jobId: string) {
+        const [row] = await db.select().from(job).where(ownsJob(jobId));
+        return row ?? null;
+      },
+      list(options: { limit?: number } = {}) {
+        return db
+          .select()
+          .from(job)
+          .where(eq(job.brandId, brandId))
+          .orderBy(desc(job.createdAt))
+          .limit(options.limit ?? 50);
+      },
+      async steps(jobId: string) {
+        const rows = await db
+          .select({ step: jobStep })
+          .from(jobStep)
+          .innerJoin(job, eq(job.id, jobStep.jobId))
+          .where(ownsJob(jobId))
+          .orderBy(jobStep.createdAt);
+        return rows.map((r) => r.step);
+      },
+      async captions(jobId: string) {
+        const rows = await db
+          .select({ caption })
+          .from(caption)
+          .innerJoin(job, eq(job.id, caption.jobId))
+          .where(ownsJob(jobId));
+        return rows.map((r) => r.caption);
+      },
+    },
+
+    assets: {
+      async get(assetId: string) {
+        const [row] = await db
+          .select()
+          .from(asset)
+          .where(and(eq(asset.id, assetId), eq(asset.brandId, brandId)));
+        return row ?? null;
+      },
+      list(options: { jobId?: string } = {}) {
+        const filter = options.jobId
+          ? and(eq(asset.brandId, brandId), eq(asset.jobId, options.jobId))
+          : eq(asset.brandId, brandId);
+        return db.select().from(asset).where(filter).orderBy(asset.createdAt);
+      },
+    },
+
+    credits: {
+      async balance() {
+        const [row] = await db
+          .select({ balance: brand.creditBalance })
+          .from(brand)
+          .where(eq(brand.id, brandId));
+        if (!row) throw new NotFoundError(`Brand ${brandId} not found`);
+        return row.balance;
+      },
+      history(options: { limit?: number } = {}) {
+        return db
+          .select()
+          .from(creditLedger)
+          .where(eq(creditLedger.brandId, brandId))
+          .orderBy(desc(creditLedger.seq))
+          .limit(options.limit ?? 100);
+      },
+    },
+  };
+}
+
+export type BrandScope = ReturnType<typeof forBrand>;
+
+async function audit(
+  exec: Executor,
+  actorUserId: string,
+  action: string,
+  targetType: string,
+  targetId: string,
+  data: Record<string, unknown> = {},
+) {
+  await exec.insert(auditLog).values({ actorUserId, action, targetType, targetId, data });
+}
+
+/** Throws ForbiddenError unless the user exists and is a platform admin. */
+export async function asAdmin(db: Db, actorUserId: string) {
+  const [actor] = await db.select({ role: user.role }).from(user).where(eq(user.id, actorUserId));
+  if (actor?.role !== 'admin') throw new ForbiddenError(`User ${actorUserId} is not an admin`);
+
+  return {
+    actorUserId,
+
+    /** Read or act inside one brand, for support. Reads are not audited. */
+    brand: (brandId: string) => forBrand(db, brandId),
+
+    brands: {
+      create(input: { name: string; defaultAudience?: Brand['defaultAudience']; dailyJobCap?: number }) {
+        return db.transaction(async (tx) => {
+          const [row] = await tx.insert(brand).values(input).returning();
+          await audit(tx, actorUserId, 'brand.create', 'brand', row!.id, { name: input.name });
+          return row!;
+        });
+      },
+      setStatus(brandId: string, status: Brand['status'], reason: string) {
+        return db.transaction(async (tx) => {
+          const [before] = await tx.select({ status: brand.status }).from(brand).where(eq(brand.id, brandId));
+          if (!before) throw new NotFoundError(`Brand ${brandId} not found`);
+          await tx.update(brand).set({ status }).where(eq(brand.id, brandId));
+          await audit(tx, actorUserId, 'brand.set_status', 'brand', brandId, {
+            before: before.status,
+            after: status,
+            reason,
+          });
+        });
+      },
+      setDailyJobCap(brandId: string, dailyJobCap: number) {
+        return db.transaction(async (tx) => {
+          const [before] = await tx
+            .select({ cap: brand.dailyJobCap })
+            .from(brand)
+            .where(eq(brand.id, brandId));
+          if (!before) throw new NotFoundError(`Brand ${brandId} not found`);
+          await tx.update(brand).set({ dailyJobCap }).where(eq(brand.id, brandId));
+          await audit(tx, actorUserId, 'brand.set_daily_cap', 'brand', brandId, {
+            before: before.cap,
+            after: dailyJobCap,
+          });
+        });
+      },
+    },
+
+    credits: {
+      /** Positive or negative correction. A note is required. */
+      adjust(brandId: string, delta: number, note: string) {
+        return db.transaction(async (tx) => {
+          const entry = await changeCredits(tx, { brandId, delta, reason: 'adjustment', actorUserId, note });
+          await audit(tx, actorUserId, 'credit.adjust', 'brand', brandId, {
+            delta,
+            note,
+            ledgerId: entry.id,
+          });
+          return entry;
+        });
+      },
+      /** Free credits for a pilot store, or credits paid by cash or transfer (docs/decisions/0016). */
+      grant(brandId: string, credits: number, note: string) {
+        return db.transaction(async (tx) => {
+          const entry = await changeCredits(tx, {
+            brandId,
+            delta: credits,
+            reason: 'pilot_grant',
+            actorUserId,
+            note,
+          });
+          await audit(tx, actorUserId, 'credit.grant', 'brand', brandId, {
+            credits,
+            note,
+            ledgerId: entry.id,
+          });
+          return entry;
+        });
+      },
+    },
+
+    jobs: {
+      async get(jobId: string) {
+        const [row] = await db.select().from(job).where(eq(job.id, jobId));
+        return row ?? null;
+      },
+      /** Reject a job and give its credits back. */
+      rejectAndRefund(jobId: string, reason: string) {
+        return db.transaction(async (tx) => {
+          const result = await refundJob(tx, jobId, { actorUserId, note: reason });
+          await tx
+            .update(job)
+            .set({
+              status: 'failed',
+              failureReason: `rejected: ${reason}`,
+              needsReview: false,
+              finishedAt: new Date(),
+            })
+            .where(eq(job.id, jobId));
+          await audit(tx, actorUserId, 'job.reject', 'job', jobId, { reason, refund: result.status });
+          return result;
+        });
+      },
+    },
+  };
+}
+
+export type AdminScope = Awaited<ReturnType<typeof asAdmin>>;
