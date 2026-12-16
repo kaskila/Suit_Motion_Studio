@@ -48,3 +48,5 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0029 | [Video on Veo 3.1 Lite through KIE's market jobs API](0029-veo-3-1-lite.md) | **Implemented** | 1 |
 | 0030 | [Build the admin panel and store portal before calibration](0030-ui-before-calibration.md) | Accepted | 1–4 |
 | 0031 | [The web app: Next.js 16, Better Auth, one code path for admin and store](0031-web-app.md) | **Implemented** (local) | 3, 4 |
+| 0032 | [Suit photos upload straight from the browser to R2](0032-direct-uploads-to-r2.md) | **Implemented** | 3, 4 |
+| 0033 | [Hosting: web on Vercel, worker on Railway, production only](0033-hosting-vercel-and-railway.md) | Accepted | 3 |

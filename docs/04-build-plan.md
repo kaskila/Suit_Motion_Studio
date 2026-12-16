@@ -85,7 +85,7 @@ If not: fix prompts and the judge before building any UI.
 
 ## Phase 3 · Admin panel (weeks 5–6)
 
-Started 2026-12-16, ahead of Gate 1 at the owner's choice ([0030](decisions/0030-ui-before-calibration.md)). Built and checked locally; not deployed. Before deploying, uploads must go straight to R2 (Vercel's request size limit, see [0031](decisions/0031-web-app.md)).
+Started 2026-12-16, ahead of Gate 1 at the owner's choice ([0030](decisions/0030-ui-before-calibration.md)). Built and checked locally. Uploads go straight to R2 ([0032](decisions/0032-direct-uploads-to-r2.md)); deployment is set up and documented in [05-deployment.md](05-deployment.md) ([0033](decisions/0033-hosting-vercel-and-railway.md)).
 
 - [x] Web app skeleton: Next.js 16, Better Auth, admin role ([0031](decisions/0031-web-app.md))
 - [x] Review queue: source photo next to outputs and QA scores, with approve / run again from a step / reject-and-refund
@@ -95,7 +95,7 @@ Started 2026-12-16, ahead of Gate 1 at the owner's choice ([0030](decisions/0030
 - [ ] Reports: daily jobs, pass rate, cost, credits owed (dashboard counts for 24 h and 7 days done; daily report to do)
 - [ ] Alerts: failed job, stalled queue (no step finished in 30 min), low KIE balance
 - [x] Audit log on every admin action
-- [ ] Deploy: web on Vercel, worker on Fly or Railway, production Neon and R2
+- [ ] Deploy: web on Vercel, worker on Railway, production Neon and R2. Config and guide done ([05-deployment.md](05-deployment.md)); the owner creates the accounts and runs the first deploy
 - [ ] Sentry: create projects for the worker and the web app, add the Sentry SDK, and set `SENTRY_DSN` in the hosting dashboards (skipped in Phase 0)
 
 **Done when:** the admin runs all pilot jobs from the panel, and n8n is switched off.

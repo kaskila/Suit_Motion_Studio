@@ -16,7 +16,8 @@ const config: NextConfig = {
   // Database drivers and the queue run as plain Node modules on the server.
   serverExternalPackages: ['pg', 'pg-boss', '@neondatabase/serverless', 'ws'],
   experimental: {
-    // Suit photos may be up to 15 MB (UPLOAD.maxBytes). See 0031 for the Vercel limit.
+    // The job forms upload photos straight to storage (0032). This limit only
+    // matters for a photo sent inside the form, which Vercel caps at about 4.5 MB.
     serverActions: { bodySizeLimit: '16mb' },
   },
 };

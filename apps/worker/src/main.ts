@@ -6,6 +6,7 @@
  *
  *   pnpm --filter @sms/worker start
  */
+import { loadEnv } from '@sms/config';
 import { advanceJob, sweep } from '@sms/pipeline';
 import { buildWorker, type Worker } from './deps';
 
@@ -32,6 +33,13 @@ export async function startWorker(worker: Worker): Promise<void> {
 async function main() {
   const worker = await buildWorker();
   await startWorker(worker);
+  // Which database and mode, so a worker pointed at the wrong place is noticed
+  // at once. The host only: never the user name or password.
+  const env = loadEnv(['db']);
+  worker.deps.log.info('worker settings', {
+    database: new URL(env.DATABASE_URL).hostname,
+    fakeProviders: env.FAKE_PROVIDERS,
+  });
 
   let stopping = false;
   const stop = async (signal: string) => {

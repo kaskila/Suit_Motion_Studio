@@ -93,7 +93,7 @@ Pages are server components that read through `forBrand` / `asAdmin` ([0017](001
   - A job started through the web code was run by a separate worker in fake mode.
 
 ## Known limits (to do before deploying)
-- **Uploads on Vercel:** Vercel functions accept request bodies up to about 4.5 MB, but suit photos may be 15 MB. Before deploying, change uploads to go straight from the browser to R2 with a signed upload link. Locally, server actions accept 16 MB.
+- **Uploads on Vercel:** Vercel functions accept request bodies up to about 4.5 MB, but suit photos may be 15 MB. Solved by uploading straight from the browser to R2 ([0032](0032-direct-uploads-to-r2.md)).
 - **Email verification is off** until Resend is set up (`requireEmailVerification: false`).
 - **Downloads** open the file in a new tab; there is no "save as" filename yet.
 - Not built yet from Phase 3: alerts for a stalled queue and a low KIE balance, the daily-cost report, deploying (Vercel, Fly or Railway, production Neon and R2), and Sentry.

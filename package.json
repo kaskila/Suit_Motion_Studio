@@ -16,6 +16,8 @@
     "db:migrate": "pnpm --filter @sms/db run db:migrate",
     "db:check": "pnpm --filter @sms/db run db:check",
     "worker": "pnpm --filter @sms/worker run start",
+    "worker:production": "pnpm --filter @sms/worker run start:production",
+    "db:migrate:production": "pnpm --filter @sms/worker run migrate:production",
     "job": "pnpm --filter @sms/worker run job",
     "web": "pnpm --filter @sms/web run dev"
   },

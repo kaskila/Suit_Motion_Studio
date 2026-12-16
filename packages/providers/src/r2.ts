@@ -66,6 +66,15 @@ export class R2FileStore implements FileStore {
     });
   }
 
+  signedUploadUrl(key: string, mime: string, ttlSeconds: number): Promise<string> {
+    return getSignedUrl(
+      this.s3,
+      new PutObjectCommand({ Bucket: this.opts.bucket, Key: key, ContentType: mime }),
+      // Sign the type too, so the upload must send the same Content-Type.
+      { expiresIn: ttlSeconds, signableHeaders: new Set(['content-type']) },
+    );
+  }
+
   async delete(key: string): Promise<void> {
     await this.run(
       () => this.s3.send(new DeleteObjectCommand({ Bucket: this.opts.bucket, Key: key })),

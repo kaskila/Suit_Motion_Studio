@@ -67,6 +67,11 @@ export interface FileStore {
   putFromUrl(key: string, url: string, mimeHint?: string): Promise<StoredFile>;
   get(key: string): Promise<Uint8Array>;
   signedUrl(key: string, ttlSeconds: number): Promise<string>;
+  /**
+   * A link a browser can PUT one file to, so large uploads skip the web
+   * server. The upload must send the same Content-Type.
+   */
+  signedUploadUrl(key: string, mime: string, ttlSeconds: number): Promise<string>;
   delete(key: string): Promise<void>;
 }
 

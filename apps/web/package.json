@@ -9,7 +9,8 @@
     "start": "node scripts/next.mjs start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "create-admin": "tsx --env-file-if-exists=../../.env src/server/create-admin-cli.ts"
+    "create-admin": "tsx --env-file-if-exists=../../.env src/server/create-admin-cli.ts",
+    "create-admin:production": "tsx --env-file=../../.env.production src/server/create-admin-cli.ts"
   },
   "dependencies": {
     "@sms/config": "workspace:*",

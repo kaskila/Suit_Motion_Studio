@@ -25,7 +25,12 @@ export default async function AdminNewJobPage() {
               </ButtonLink>
             </Empty>
           ) : (
-            <ActionForm action={startAdminJob} submitLabel="Start the job" pendingLabel="Uploading…">
+            <ActionForm
+              uploadPhoto
+              action={startAdminJob}
+              submitLabel="Start the job"
+              pendingLabel="Uploading…"
+            >
               <Field label="Store">
                 <select name="brandId" required className={inputClass}>
                   {brands.map((b) => (

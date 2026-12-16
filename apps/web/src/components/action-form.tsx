@@ -2,6 +2,7 @@
 
 import { useActionState, type ReactNode } from 'react';
 import { EMPTY, type ActionState } from './action-state';
+import { uploadPhotoField } from './upload-photo';
 
 type Props = {
   action: (state: ActionState, form: FormData) => Promise<ActionState>;
@@ -13,6 +14,8 @@ type Props = {
   tone?: 'primary' | 'danger' | 'quiet';
   /** Ask before sending, for actions that cannot be undone. */
   confirm?: string;
+  /** Upload the `photo` file straight to storage first and send its key instead. */
+  uploadPhoto?: boolean;
 };
 
 const TONES = {
@@ -30,8 +33,15 @@ export function ActionForm({
   className,
   tone = 'primary',
   confirm,
+  uploadPhoto,
 }: Props) {
-  const [state, run, pending] = useActionState(action, EMPTY);
+  const [state, run, pending] = useActionState(async (prev: ActionState, form: FormData) => {
+    if (uploadPhoto) {
+      const error = await uploadPhotoField(form);
+      if (error) return { error };
+    }
+    return action(prev, form);
+  }, EMPTY);
   return (
     <form
       action={run}

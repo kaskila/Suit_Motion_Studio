@@ -1,0 +1,171 @@
+# Deployment
+
+The production setup ([decision 0033](decisions/0033-hosting-vercel-and-railway.md)):
+
+| Part | Where | Notes |
+| --- | --- | --- |
+| Web app (admin panel and store portal) | Vercel, `https://<project>.vercel.app` | Builds `apps/web` |
+| Worker (runs jobs, ffmpeg) | Railway, **or** this laptop | Railway builds `apps/worker/Dockerfile` from `railway.json`. Locally: `pnpm worker:production` |
+| Database | Neon, a **new** production project | Never the dev database |
+| Files | Cloudflare R2, a **new** production bucket | Never the dev bucket |
+
+**Rule:** production keys and the production database link go into the Vercel and Railway dashboards. On the laptop they go only into `.env.production`, if the worker runs locally. Never put them in `.env` (dev), in chat or in git.
+
+Do the steps in order: Vercel's address is needed for the worker's settings and the R2 CORS rule.
+
+## 1. Neon: the production database
+
+1. In the Neon console, create a **new project**, for example `suit-motion-prod`. Pick the region nearest the stores (and use the same region for Vercel's functions in step 3).
+2. Copy the connection string from **Connect**. Use the direct link: turn **Connection pooling** off, because the queue (pg-boss) needs a direct connection. Keep it to paste into Vercel and Railway.
+
+There is no need to create tables: Railway runs the migrations before every deploy.
+
+> **Compute hours:** the worker checks the queue every few seconds, so the database never goes to sleep. Running all month at the smallest size uses about 180 compute hours. The Free plan includes 100 per project. See "Database compute" at the end.
+
+## 2. Cloudflare R2: the production bucket
+
+1. **R2 → Create bucket**, for example `suit-motion-prod`. Keep it private.
+2. **R2 → Manage API tokens → Create API token**: permission **Object Read & Write**, limited to this bucket. Keep the Access Key ID and Secret Access Key. The Account ID is on the R2 overview page.
+3. **Bucket → Settings → CORS policy**: add this rule, with your Vercel address in place of the placeholder. You can add it after step 3, once you know the address.
+
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://YOUR-PROJECT.vercel.app"],
+       "AllowedMethods": ["PUT"],
+       "AllowedHeaders": ["Content-Type"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+
+   Browsers upload suit photos straight to R2 ([0032](decisions/0032-direct-uploads-to-r2.md)), so without this rule every upload fails.
+4. **Bucket → Settings → Object lifecycle rules**: add a rule for the prefix `uploads/` that deletes objects after **1 day**. It removes uploads from job forms that were never sent.
+5. Music: tracks live in the bucket under `library/music/` ([0026](decisions/0026-music-library-in-storage.md)). Until tracks are added there, videos have no music.
+
+**Local development with real storage:** the dev bucket needs the same CORS rule with `"http://localhost:3000"` as the origin. Fake mode needs nothing.
+
+## 3. Vercel: the web app
+
+1. **Add New → Project**, then import the GitHub repository `Suit_Motion_Studio`.
+2. **Root Directory:** `apps/web`. The framework (Next.js) is detected. The install and build commands come from `apps/web/vercel.json`.
+3. **Settings → General → Node.js Version:** 24.x or later.
+4. **Settings → Functions → Region:** the region nearest your Neon database.
+5. **Environment variables** (Production):
+
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | the production Neon link from step 1 |
+   | `DATABASE_TRANSPORT` | `tcp` |
+   | `BETTER_AUTH_SECRET` | a **new** random value (see below), not the laptop one |
+   | `BETTER_AUTH_URL` | `https://YOUR-PROJECT.vercel.app` |
+   | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | from step 2 |
+   | `R2_BUCKET` | the production bucket's name |
+   | `FAKE_PROVIDERS` | `0` |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | optional: admin alerts |
+
+   To make a secret, run this in a terminal and paste the output into Vercel:
+
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
+   ```
+6. **Deploy.** If you only learn the final address after the first deploy, set `BETTER_AUTH_URL` to it, then choose **Redeploy**.
+
+## 4. Railway: the worker
+
+1. **New Project → Deploy from GitHub repo**, then pick `Suit_Motion_Studio`. Railway reads `railway.json`:
+   - it builds `apps/worker/Dockerfile`;
+   - it runs the migrations before each deploy;
+   - it restarts the worker after a crash.
+2. **Variables:**
+
+   | Name | Value |
+   | --- | --- |
+   | `DATABASE_URL` | the same production Neon link |
+   | `DATABASE_TRANSPORT` | `tcp` |
+   | `FAKE_PROVIDERS` | `0` |
+   | `KIE_API_KEY` | your KIE key |
+   | `KIE_CALLBACK_BASE_URL` | `https://YOUR-PROJECT.vercel.app/api/webhooks/kie` |
+   | `LLM_PROVIDER` | `anthropic` (or `openai` with `OPENAI_API_KEY`) |
+   | `ANTHROPIC_API_KEY` | your Anthropic key |
+   | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | as in Vercel |
+   | `WORKER_CONCURRENCY` | `2` (the free plan has 0.5 GB of memory) |
+   | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | optional: Telegram delivery and alerts |
+
+3. Deploy. In **Deployments → Logs**, check for `Migrations applied.` in the pre-deploy step and the worker's start-up line after it.
+
+## 5. Running the worker locally instead (optional)
+
+The worker can run on the laptop rather than on Railway, for example to keep the database asleep while the laptop is off (see the last section). The web app stays on Vercel either way. Jobs started while no worker runs wait in the queue and start as soon as one does.
+
+1. Copy `.env.production.example` to `.env.production` in the repository folder, and fill it in with the **production** values. The file is git-ignored and never goes into a Docker image.
+2. Run the migrations once, and again after each update that adds one:
+
+   ```
+   pnpm.cmd db:migrate:production
+   ```
+3. Start the worker:
+
+   ```
+   pnpm.cmd worker:production
+   ```
+
+   The `worker settings` line shows which database host it uses, so check that it is the production one.
+4. To switch back to Railway, stop the local worker (Ctrl+C) and start the Railway service. To use only the laptop, open the Railway service's **Settings** and remove the deployment, or pause the service.
+
+Running both at once is safe, because a step is never done twice, but it wastes compute.
+
+`pnpm worker`, `pnpm web` and the tests keep using `.env` (dev). Only the `:production` commands read `.env.production`, and they read nothing else.
+
+## 6. The first admin account
+
+The admin is created from the laptop.
+
+**With `.env.production` (step 5):**
+
+```
+pnpm.cmd --filter @sms/web create-admin:production --email <your email> --name "<your name>"
+```
+
+**Without it:** type the link into one terminal window only.
+
+1. Open a **new** PowerShell window in the repository folder.
+2. Run the following, pasting the production link between the quotes:
+
+   ```
+   $env:DATABASE_URL = "<production Neon link>"
+   pnpm.cmd --filter @sms/web create-admin --email <your email> --name "<your name>"
+   ```
+3. Close the window afterwards. Settings typed in the window take precedence over the same names in `.env`, so this run uses production while `.env` keeps pointing at dev.
+
+Either way, note the password it prints. It is shown once.
+
+## 7. Smoke test
+
+1. Open `https://YOUR-PROJECT.vercel.app` and sign in as the admin.
+2. **Stores → New store:** create a store and grant it a few credits.
+3. **New job:** upload a photo larger than 5 MB, then run a photo job for that store. It costs about $0.15.
+4. Watch it reach **Delivered** and check that the model photo shows.
+5. In the worker's logs (Railway, or the local terminal), check that the job's steps ran. KIE callbacks show as requests to `/api/webhooks/kie/...` in Vercel's logs.
+
+## Updating
+
+Pushing to `main` redeploys both:
+- Vercel builds the web app.
+- Railway builds the worker and runs any new migrations first.
+
+A worker on the laptop does not update itself. After pulling the new code, stop it, run `pnpm.cmd db:migrate:production` and start it again. Vercel may already be running the new web app, so do this soon after pushing.
+
+## Database compute: where the worker runs matters
+
+The worker checks the queue every few seconds, so the database stays awake while a worker runs. Neon's Free plan includes 100 compute hours a month per project, and a whole month at the smallest size uses about 180.
+
+| Worker runs | Database awake | On Neon Free |
+| --- | --- | --- |
+| On Railway, all month | All the time | Runs out around day 16 |
+| On the laptop, during working hours (about 10 h a day) | About 300 h a month | About 75 compute hours, within the plan |
+
+Ways to keep jobs running all month:
+- Run the worker on the laptop, and switch to Railway only when needed.
+- Move the production Neon project to the paid usage-based plan. Running all month at the smallest size costs roughly $15 to $25.
+- Change the worker so it stops polling when there is no work, and the web app wakes it when a job starts. This is not built yet.

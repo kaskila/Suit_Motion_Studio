@@ -20,6 +20,7 @@ import {
 import { StepError, isTelegramChatId, startJob } from '@sms/pipeline';
 import { z } from 'zod';
 import { pipelineDeps, services } from './services';
+import { isUploadKeyOf, sniffImage, type UploadMime } from './uploads';
 
 const JobForm = z.object({
   type: z.enum(['photo', 'video']),
@@ -42,14 +43,8 @@ export async function startJobFromForm(
   userId: string,
   allowAdminOptions: boolean,
 ): Promise<StartResult> {
-  const photo = form.get('photo');
-  if (!(photo instanceof File) || photo.size === 0) return { error: 'Choose a suit photo to upload.' };
-  if (!(UPLOAD.allowedMime as readonly string[]).includes(photo.type)) {
-    return { error: 'The photo must be a JPEG, PNG or WebP image.' };
-  }
-  if (photo.size > UPLOAD.maxBytes) {
-    return { error: `The photo is too large: the limit is ${UPLOAD.maxBytes / 1024 / 1024} MB.` };
-  }
+  const photo = await readPhoto(form, userId);
+  if ('error' in photo) return photo;
 
   const parsed = JobForm.safeParse({
     type: form.get('type'),
@@ -81,7 +76,7 @@ export async function startJobFromForm(
         ...(f.keepVeoAudio ? { keepVeoAudio: true } : {}),
         ...(chat ? { telegramChatId: chat } : {}),
       },
-      photo: { bytes: new Uint8Array(await photo.arrayBuffer()), mime: photo.type },
+      photo: { bytes: photo.bytes, mime: photo.mime },
     });
     return { jobId: job.id };
   } catch (e) {
@@ -97,7 +92,48 @@ export async function startJobFromForm(
     if (e instanceof StepError) return { error: e.message };
     services().log.error('could not start a job', { brandId, error: String(e) });
     return { error: 'The job could not be started. Please try again.' };
+  } finally {
+    // The job keeps its own copy; the upload is no longer needed either way.
+    if (photo.uploadKey) {
+      const key = photo.uploadKey;
+      await services()
+        .files.delete(key)
+        .catch((e: unknown) => services().log.warn('could not delete an upload', { key, error: String(e) }));
+    }
   }
+}
+
+type Photo = { bytes: Uint8Array; mime: UploadMime; uploadKey?: string };
+
+/**
+ * The suit photo: normally a key the browser uploaded to (see ./uploads),
+ * or the file itself in the form, which only works for small files on Vercel.
+ * The type is read from the bytes, not trusted from the browser.
+ */
+async function readPhoto(form: FormData, userId: string): Promise<Photo | { error: string }> {
+  const tooLarge = { error: `The photo is too large: the limit is ${UPLOAD.maxBytes / 1024 / 1024} MB.` };
+  const notImage = { error: 'The photo must be a JPEG, PNG or WebP image.' };
+
+  const key = form.get('photoKey');
+  if (typeof key === 'string' && key !== '') {
+    if (!isUploadKeyOf(key, userId)) return { error: 'The upload was not found. Choose the photo again.' };
+    let bytes: Uint8Array;
+    try {
+      bytes = await services().files.get(key);
+    } catch {
+      return { error: 'The upload was not found. Choose the photo again.' };
+    }
+    if (bytes.byteLength > UPLOAD.maxBytes) return tooLarge;
+    const mime = sniffImage(bytes);
+    return mime ? { bytes, mime, uploadKey: key } : notImage;
+  }
+
+  const file = form.get('photo');
+  if (!(file instanceof File) || file.size === 0) return { error: 'Choose a suit photo to upload.' };
+  if (file.size > UPLOAD.maxBytes) return tooLarge;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = sniffImage(bytes);
+  return mime ? { bytes, mime } : notImage;
 }
 
 export type JobDetail = {

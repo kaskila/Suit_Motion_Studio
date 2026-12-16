@@ -130,6 +130,10 @@ export const BRAND_DEFAULTS = {
 export const UPLOAD = {
   maxBytes: 15 * 1024 * 1024,
   allowedMime: ['image/jpeg', 'image/png', 'image/webp'],
+  /** Browsers upload straight to storage under this prefix, then the job copies the file. */
+  prefix: 'uploads/',
+  /** How long a browser's upload link stays valid. */
+  linkTtlSeconds: 10 * 60,
 } as const;
 
 export const SIGNED_URL_TTL_SECONDS = {

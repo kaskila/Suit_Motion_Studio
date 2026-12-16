@@ -4,6 +4,7 @@
  * for example that a task was never submitted twice.
  */
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve, sep } from 'node:path';
 import type { z } from 'zod';
@@ -49,6 +50,11 @@ export class FakeFileStore implements FileStore {
     return this.put(key, src.body, mimeHint ?? src.mime);
   }
 
+  /** A file reachable at a URL, if this store can see it right now. */
+  peek(url: string): { body: Uint8Array; mime: string } | undefined {
+    return url.startsWith(FAKE_FILES) ? this.files.get(keyFromSigned(url)) : this.remote.get(url);
+  }
+
   async get(key: string): Promise<Uint8Array> {
     const f = this.files.get(key);
     if (!f) throw new ProviderError('r2', 'invalid_request', `fake: no such file ${key}`);
@@ -57,6 +63,10 @@ export class FakeFileStore implements FileStore {
 
   async signedUrl(key: string, ttlSeconds: number): Promise<string> {
     return `${FAKE_FILES}${key}?ttl=${ttlSeconds}&sig=fake`;
+  }
+
+  async signedUploadUrl(key: string, mime: string, ttlSeconds: number): Promise<string> {
+    return `${FAKE_FILES}${key}?upload=${encodeURIComponent(mime)}&ttl=${ttlSeconds}&sig=fake`;
   }
 
   async delete(key: string): Promise<void> {
@@ -93,6 +103,26 @@ export class DiskFakeFileStore extends FakeFileStore {
     const own = fakeKeyFromUrl(url);
     if (own && !this.files.has(own)) await this.get(own);
     return super.putFromUrl(key, url, mimeHint);
+  }
+
+  override peek(url: string): { body: Uint8Array; mime: string } | undefined {
+    const own = fakeKeyFromUrl(url);
+    if (own && !this.files.has(own)) {
+      try {
+        const path = this.pathOf(own);
+        const body = new Uint8Array(readFileSync(path));
+        let mime = 'application/octet-stream';
+        try {
+          mime = readFileSync(`${path}.mime`, 'utf8');
+        } catch {
+          // no sidecar: keep the generic type
+        }
+        this.files.set(own, { body, mime });
+      } catch {
+        return undefined;
+      }
+    }
+    return super.peek(url);
   }
 
   override async get(key: string): Promise<Uint8Array> {
@@ -250,8 +280,15 @@ export class FakeKie {
     }
     const ext = task.kind === 'image' ? 'png' : 'mp4';
     const url = `${FAKE_CDN}${task.id}.${ext}`;
-    const body = new TextEncoder().encode(`${task.kind}:${task.id}`);
-    this.files.remote.set(url, { body, mime: task.kind === 'image' ? 'image/png' : 'video/mp4' });
+    // A fake image is a copy of the input photo, so pages that show it have a
+    // real picture to display. Fake videos stay placeholder bytes.
+    const photo =
+      task.kind === 'image'
+        ? task.inputUrls.map((u) => this.files.peek(u)).find((f) => f?.mime.startsWith('image/'))
+        : undefined;
+    const body = photo?.body ?? new TextEncoder().encode(`${task.kind}:${task.id}`);
+    const mime = photo?.mime ?? (task.kind === 'image' ? 'image/png' : 'video/mp4');
+    this.files.remote.set(url, { body, mime });
     return { state: 'succeeded', urls: [url], raw: { state: 'success', resultUrls: [url] } };
   }
 

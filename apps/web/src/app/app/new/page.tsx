@@ -17,7 +17,12 @@ export default async function NewJobPage() {
       />
       <div className="max-w-2xl">
         <Card>
-          <ActionForm action={startStoreJob} submitLabel="Start the job" pendingLabel="Uploading…">
+          <ActionForm
+            uploadPhoto
+            action={startStoreJob}
+            submitLabel="Start the job"
+            pendingLabel="Uploading…"
+          >
             <JobFields defaultAudience={b?.defaultAudience ?? 'men'} />
           </ActionForm>
         </Card>

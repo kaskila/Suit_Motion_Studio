@@ -76,7 +76,7 @@ Requests that change state go through Postgres, so either program can restart wi
 | Auth | Better Auth (email and password, reset) | Self-hosted, stores users in our own Postgres |
 | Database | Neon Postgres, Drizzle ORM | Point-in-time recovery, branches for dev. Drizzle keeps raw SQL easy for locks and the ledger |
 | Queue | pg-boss | Lives in the same Postgres. No extra vendor. Supports delayed jobs for polling |
-| Worker host | Fly.io or Railway container with ffmpeg | Long-running work and ffmpeg rule out serverless |
+| Worker host | Railway container with ffmpeg ([0033](decisions/0033-hosting-vercel-and-railway.md)) | Long-running work and ffmpeg rule out serverless |
 | Storage | Cloudflare R2 (S3 API) | No download fees, and stores download videos a lot |
 | Email | Resend | Simple API, good deliverability |
 | Validation | zod | Checks every provider response and every LLM JSON output |

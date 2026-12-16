@@ -11,6 +11,7 @@ process.env.FAKE_PROVIDERS = '1';
 
 const { services } = await import('../src/server/services');
 const { loadJob, startJobFromForm } = await import('../src/server/jobs');
+const { newUploadKey } = await import('../src/server/uploads');
 
 const handle = createDb(inject('databaseUrl'), { maxConnections: 2 });
 const db = handle.db;
@@ -110,6 +111,54 @@ describe('starting a job from the web form', () => {
     expect(await startJobFromForm(form(VIDEO), poor.brandId, poor.userId, false)).toEqual({
       error: 'Not enough credits: a video job needs 4, and the balance is 0.',
     });
+  });
+});
+
+describe('starting a job from a direct upload', () => {
+  let ready: Awaited<ReturnType<typeof storeWithCredits>>;
+  beforeAll(async () => {
+    ready = await storeWithCredits(10);
+  });
+
+  async function uploaded(userId: string, bytes: Uint8Array) {
+    const key = newUploadKey(userId, 'image/png');
+    await services().files.put(key, bytes, 'image/png');
+    return key;
+  }
+
+  it('copies the uploaded photo under the job and removes the upload', async () => {
+    const key = await uploaded(ready.userId, PNG);
+    const result = await startJobFromForm(
+      form({ ...VIDEO, photoKey: key }, null),
+      ready.brandId,
+      ready.userId,
+      false,
+    );
+    const jobId = (result as { jobId: string }).jobId;
+    const [photo] = await listJobAssets(db, jobId);
+    expect(photo).toMatchObject({ kind: 'source_photo', mime: 'image/png' });
+    expect([...(await services().files.get(photo!.storageKey))]).toEqual([...PNG]);
+    await expect(services().files.get(key)).rejects.toThrow();
+  });
+
+  it("refuses another user's upload, a missing one and one that is not an image", async () => {
+    const notFound = { error: 'The upload was not found. Choose the photo again.' };
+    const theirs = await uploaded(randomUUID(), PNG);
+    expect(
+      await startJobFromForm(form({ ...VIDEO, photoKey: theirs }, null), ready.brandId, ready.userId, false),
+    ).toEqual(notFound);
+    expect(
+      await startJobFromForm(
+        form({ ...VIDEO, photoKey: newUploadKey(ready.userId, 'image/png') }, null),
+        ready.brandId,
+        ready.userId,
+        false,
+      ),
+    ).toEqual(notFound);
+    const text = await uploaded(ready.userId, new TextEncoder().encode('not a picture'));
+    expect(
+      await startJobFromForm(form({ ...VIDEO, photoKey: text }, null), ready.brandId, ready.userId, false),
+    ).toEqual({ error: 'The photo must be a JPEG, PNG or WebP image.' });
   });
 });
 
