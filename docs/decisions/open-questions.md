@@ -14,6 +14,7 @@ When a question is answered, write a decision record and move the row to "Answer
 | O8 | Video QA thresholds | Phase 2 | Calibration |
 | O9 | Product name and domain | Phase 4 | — |
 | O10 | Music library source and licence | Phase 1 | Buy a small royalty-free pack with a commercial licence that covers redistribution on social platforms |
+| O11 | Post to the store's social accounts automatically? | After Gate 3 | V4 had Facebook and LinkedIn posting nodes, mostly disabled. It would need each store's own OAuth connection and the platforms' review of our app. Ask pilot stores whether they would use it |
 
 ## Answered
 

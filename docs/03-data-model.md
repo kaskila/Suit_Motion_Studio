@@ -71,13 +71,17 @@ Managed by Better Auth (it also adds `session`, `account` and `verification` tab
 | jobId | uuid | |
 | kind | enum `analyze \| image \| image_qa \| video_1 \| extend \| merge \| video_qa \| captions \| deliver` | |
 | attempt | int | Unique on `(jobId, kind, attempt)` |
-| status | enum `pending \| submitting \| waiting \| succeeded \| failed` | |
+| status | enum `pending \| running \| submitting \| waiting \| succeeded \| failed` | `running`: a step that works inside the worker. `submitting` → `waiting`: a paid KIE task ([0023](decisions/0023-step-runner.md)) |
 | provider | text null | |
 | providerTaskId | text null | Unique when set |
 | callbackToken | text null | Random. Checked by the KIE webhook |
-| pollCount | int default 0 | |
-| input | jsonb | Prompt, parameters, references to inputs |
-| requestJson, responseJson | jsonb null | Raw provider traffic for debugging, cleared after 30 days |
+| pollCount | int default 0 | For information. The polling limit is on time, not on this count |
+| lastPolledAt | timestamptz null | |
+| callbackReceivedAt | timestamptz null | A callback newer than the last poll makes the worker poll at once |
+| notBefore | timestamptz null | Backoff: the step does not start before this time |
+| input | jsonb | The prompt (written once, before submitting) and judge corrections |
+| output | jsonb null | The step's result in our terms: asset IDs, QA verdict. Later steps read it |
+| requestJson, responseJson | jsonb null | Raw provider traffic for debugging, cleared after 30 days. Query strings of signed links are removed |
 | costUsdMicros | bigint default 0 | |
 | error | text null | |
 | startedAt, finishedAt | timestamptz null | |

@@ -1,0 +1,20 @@
+{
+  "name": "@sms/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@sms/config": "workspace:*",
+    "@sms/db": "workspace:*",
+    "@sms/prompts": "workspace:*",
+    "@sms/providers": "workspace:*",
+    "zod": "^4.6.7"
+  }
+}

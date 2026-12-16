@@ -64,3 +64,20 @@ These don't need fixing if V5 is retired after Phase 3. If V5 keeps serving pilo
 - Image model `gpt-image-2-image-to-image` on KIE with the source photo as reference.
 - Segment prompts: no speech, no text, no logos, slow confident walk (0–8 s), slowing to a composed stop (8–16 s), same person, suit, place and camera.
 - Captions for Facebook, Instagram, TikTok, LinkedIn and YouTube Shorts with no hard selling.
+
+## What V4 adds to the picture
+
+V4 (`SuitFinders Motion Studio_V4.json`, shared on 2026-12-16) came before V5. It is **not** kept in the repo, because it contains working keys written into its nodes. What it shows:
+
+- **Keys written inline:**
+  - the KIE bearer token, in the poll nodes
+  - the fal.ai key, in Merge Video Clips
+  - a Facebook page access token, in FaceBook Post
+  All three must be rotated (see [01-architecture.md](01-architecture.md), Secrets).
+  - The KIE key is used for local development until it is rotated. It lives only in the git-ignored `.env`, and was checked on 2026-12-16 with the free credit-balance call (`GET /api/v1/chat/credit`).
+- **Auto-posting:** nodes for a Facebook Graph upload, a LinkedIn video upload (register, upload, post), a LinkedIn organization post and a "Zapier to Buffer" sheet. Most were disabled. The platform delivers files and captions for the store to post itself. Auto-posting is open question O11.
+- **An earlier extension prompt** (`Video Extension Manager`, disabled) used three more form inputs: the outcome goal, the wearing occasion and the brand mood. V5 dropped them. They could come back as job options if calibration shows the videos look too similar.
+- **Admin Telegram chat:** V4 sent previews and notices to one admin chat. Its ID is now `TELEGRAM_ADMIN_CHAT_ID` in the local `.env`. The bot token was a stored n8n credential, not inline, so it still has to be copied from Telegram's BotFather.
+- **Same bugs as V5, plus one:** `Check State` treated any `code <= 400` as success, so a KIE 400 error moved on as if the task had started. The platform accepts only `code 200` (`parseSubmit` in `packages/providers/src/kie.ts`).
+- **Same shapes as V5:** the same KIE endpoints, the same poll fields (`data.state` and `data.resultJson` for images, `data.response.resultUrls` and `data.errorCode` for Veo), the same models and the same 30 s and 60 s waits. Nothing in V4 changes the adapters.
+

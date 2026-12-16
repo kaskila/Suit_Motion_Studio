@@ -1,0 +1,11 @@
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "taskId": "task_abc123",
+    "state": "fail",
+    "resultJson": "",
+    "failCode": "500",
+    "failMsg": "Internal error, please try again later."
+  }
+}

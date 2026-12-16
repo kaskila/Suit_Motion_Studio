@@ -8,3 +8,30 @@ allowBuilds:
   '@embedded-postgres/windows-x64': true
   '@embedded-postgres/linux-x64': true
   '@embedded-postgres/darwin-arm64': true
+
+minimumReleaseAgeExclude:
+  - '@aws-sdk/checksums@3.1002.10'
+  - '@aws-sdk/client-s3@3.1190.0'
+  - '@aws-sdk/core@3.982.0'
+  - '@aws-sdk/credential-provider-env@3.972.89'
+  - '@aws-sdk/credential-provider-http@3.973.0'
+  - '@aws-sdk/credential-provider-ini@3.974.0'
+  - '@aws-sdk/credential-provider-login@3.973.0'
+  - '@aws-sdk/credential-provider-node@3.973.0'
+  - '@aws-sdk/credential-provider-process@3.972.89'
+  - '@aws-sdk/credential-provider-sso@3.974.0'
+  - '@aws-sdk/credential-provider-web-identity@3.973.0'
+  - '@aws-sdk/middleware-sdk-s3@3.972.96'
+  - '@aws-sdk/nested-clients@3.998.8'
+  - '@aws-sdk/s3-request-presigner@3.1190.0'
+  - '@aws-sdk/token-providers@3.1190.0'
+  - '@next/env@16.5.2'
+  - '@next/swc-darwin-arm64@16.5.2'
+  - '@next/swc-darwin-x64@16.5.2'
+  - '@next/swc-linux-arm64-gnu@16.5.2'
+  - '@next/swc-linux-arm64-musl@16.5.2'
+  - '@next/swc-linux-x64-gnu@16.5.2'
+  - '@next/swc-linux-x64-musl@16.5.2'
+  - '@next/swc-win32-arm64-msvc@16.5.2'
+  - '@next/swc-win32-x64-msvc@16.5.2'
+  - next@16.5.2

@@ -1,0 +1,33 @@
+{
+  "name": "@sms/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/next.mjs dev",
+    "build": "node scripts/next.mjs build",
+    "start": "node scripts/next.mjs start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "create-admin": "tsx --env-file-if-exists=../../.env src/server/create-admin-cli.ts"
+  },
+  "dependencies": {
+    "@sms/config": "workspace:*",
+    "@sms/db": "workspace:*",
+    "@sms/pipeline": "workspace:*",
+    "@sms/providers": "workspace:*",
+    "@sms/queue": "workspace:*",
+    "better-auth": "^1.7.30",
+    "next": "^16.5.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16"
+  }
+}

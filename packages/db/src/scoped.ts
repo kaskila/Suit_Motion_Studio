@@ -8,7 +8,8 @@
  *
  * See docs/decisions/0017-tenant-isolation.md.
  */
-import { and, desc, eq } from 'drizzle-orm';
+import { and, count, desc, eq, gte, sum } from 'drizzle-orm';
+import { createCredentialUser, type NewCredentialUser } from './accounts';
 import type { Db, Executor } from './client';
 import { ForbiddenError, NotFoundError } from './errors';
 import { createJobWithHold, type NewJobInput } from './jobs';
@@ -134,7 +135,69 @@ export async function asAdmin(db: Db, actorUserId: string) {
     /** Read or act inside one brand, for support. Reads are not audited. */
     brand: (brandId: string) => forBrand(db, brandId),
 
+    /** Record an admin decision made elsewhere (review approve, replay), for the audit trail. */
+    audit(action: string, targetType: string, targetId: string, data: Record<string, unknown> = {}) {
+      return audit(db, actorUserId, action, targetType, targetId, data);
+    },
+
+    auditLog(options: { targetId?: string; limit?: number } = {}) {
+      return db
+        .select({ entry: auditLog, actorEmail: user.email })
+        .from(auditLog)
+        .leftJoin(user, eq(user.id, auditLog.actorUserId))
+        .where(options.targetId ? eq(auditLog.targetId, options.targetId) : undefined)
+        .orderBy(desc(auditLog.createdAt))
+        .limit(options.limit ?? 100);
+    },
+
+    users: {
+      /**
+       * An owner account for a pilot store, made by the admin (the store then
+       * signs in with the password the admin gives them). Audited.
+       */
+      createOwner(brandId: string, input: Omit<NewCredentialUser, 'role' | 'brandId'>) {
+        return db.transaction(async (tx) => {
+          const [b] = await tx.select({ id: brand.id }).from(brand).where(eq(brand.id, brandId));
+          if (!b) throw new NotFoundError(`Brand ${brandId} not found`);
+          const created = await createCredentialUser(tx, { ...input, role: 'owner', brandId });
+          await audit(tx, actorUserId, 'user.create_owner', 'brand', brandId, {
+            userId: created.id,
+            email: created.email,
+          });
+          return created;
+        });
+      },
+      ofBrand(brandId: string) {
+        return db
+          .select({ id: user.id, name: user.name, email: user.email, createdAt: user.createdAt })
+          .from(user)
+          .where(eq(user.brandId, brandId))
+          .orderBy(user.createdAt);
+      },
+    },
+
     brands: {
+      list() {
+        return db.select().from(brand).orderBy(brand.name);
+      },
+      async get(brandId: string) {
+        const [row] = await db.select().from(brand).where(eq(brand.id, brandId));
+        return row ?? null;
+      },
+      setAutoDeliverFlagged(brandId: string, autoDeliverFlagged: boolean) {
+        return db.transaction(async (tx) => {
+          const [before] = await tx
+            .select({ value: brand.autoDeliverFlagged })
+            .from(brand)
+            .where(eq(brand.id, brandId));
+          if (!before) throw new NotFoundError(`Brand ${brandId} not found`);
+          await tx.update(brand).set({ autoDeliverFlagged }).where(eq(brand.id, brandId));
+          await audit(tx, actorUserId, 'brand.set_auto_deliver', 'brand', brandId, {
+            before: before.value,
+            after: autoDeliverFlagged,
+          });
+        });
+      },
       create(input: { name: string; defaultAudience?: Brand['defaultAudience']; dailyJobCap?: number }) {
         return db.transaction(async (tx) => {
           const [row] = await tx.insert(brand).values(input).returning();
@@ -208,6 +271,23 @@ export async function asAdmin(db: Db, actorUserId: string) {
         const [row] = await db.select().from(job).where(eq(job.id, jobId));
         return row ?? null;
       },
+      /** Jobs across all brands, newest first, with the brand's name. */
+      list(
+        options: { status?: Job['status']; brandId?: string; needsReview?: boolean; limit?: number } = {},
+      ) {
+        const filters = [
+          options.status ? eq(job.status, options.status) : undefined,
+          options.brandId ? eq(job.brandId, options.brandId) : undefined,
+          options.needsReview !== undefined ? eq(job.needsReview, options.needsReview) : undefined,
+        ].filter((f) => f !== undefined);
+        return db
+          .select({ job, brandName: brand.name })
+          .from(job)
+          .innerJoin(brand, eq(brand.id, job.brandId))
+          .where(filters.length ? and(...filters) : undefined)
+          .orderBy(desc(job.createdAt))
+          .limit(options.limit ?? 100);
+      },
       /** Reject a job and give its credits back. */
       rejectAndRefund(jobId: string, reason: string) {
         return db.transaction(async (tx) => {
@@ -230,3 +310,37 @@ export async function asAdmin(db: Db, actorUserId: string) {
 }
 
 export type AdminScope = Awaited<ReturnType<typeof asAdmin>>;
+
+type Job = typeof job.$inferSelect;
+
+export type PlatformStats = {
+  jobsByStatus: Partial<Record<Job['status'], number>>;
+  needsReview: number;
+  costUsdMicros: number;
+  creditsSettled: number;
+};
+
+/** Counts for the admin dashboard, for jobs created since `since`. */
+export async function platformStats(db: Db, since: Date): Promise<PlatformStats> {
+  const byStatus = await db
+    .select({ status: job.status, n: count() })
+    .from(job)
+    .where(gte(job.createdAt, since))
+    .groupBy(job.status);
+  const [cost] = await db
+    .select({ micros: sum(job.costUsdMicros) })
+    .from(job)
+    .where(gte(job.createdAt, since));
+  const [review] = await db.select({ n: count() }).from(job).where(eq(job.needsReview, true));
+  // A settle row has delta 0 (the hold already took the credits), so count delivered jobs' holds.
+  const [settled] = await db
+    .select({ n: sum(job.creditsHeld) })
+    .from(job)
+    .where(and(eq(job.status, 'delivered'), gte(job.createdAt, since)));
+  return {
+    jobsByStatus: Object.fromEntries(byStatus.map((r) => [r.status, r.n])),
+    needsReview: review?.n ?? 0,
+    costUsdMicros: Number(cost?.micros ?? 0),
+    creditsSettled: Number(settled?.n ?? 0),
+  };
+}

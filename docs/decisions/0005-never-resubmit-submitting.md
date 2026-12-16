@@ -1,6 +1,6 @@
 # 0005 · Never resubmit a step left in `submitting`
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-15
 - **Phase:** 1
 
@@ -17,7 +17,11 @@ One admin look is cheaper than a hidden second generation.
 See the resume rules in [02-pipeline.md](../02-pipeline.md).
 
 ## How it was implemented
-Phase 0 added the `submitting` step status and the `callbackToken` column (`packages/db/src/schema.ts`). The logic comes in Phase 1.
+Phase 0 added the `submitting` step status and the `callbackToken` column (`packages/db/src/schema.ts`). Phase 1 added the logic, described in full in [0023](0023-step-runner.md):
+- `submitTask` in `packages/pipeline/src/runner.ts` moves the step from `pending` to `submitting` with a compare-and-set. Only the worker whose update succeeds calls KIE.
+- A submit that gets no answer (`ProviderError.maybeAccepted`, set by `packages/providers/src/http.ts` for timeouts and dropped connections) leaves the step in `submitting`.
+- `checkSubmitting` waits `SUBMIT_UNKNOWN_WAIT_SECONDS` (10 min) for a callback naming the task. Then it sends the job to `needs_review` with reason `submit_unknown`.
+- Tests in `packages/pipeline/test/resume.test.ts`: five workers racing on one step submit once; a lost answer is never resubmitted; a callback rescues a lost answer; a crash between the claim and the submit does not resubmit.
 
 ## Revisit when
 KIE supports idempotency keys. Then resubmitting with the same key becomes safe.

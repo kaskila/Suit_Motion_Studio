@@ -19,19 +19,19 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | --- | --- | --- | --- |
 | 0001 | [Standalone platform, no n8n](0001-standalone-platform.md) | Accepted | All |
 | 0002 | [Two programs, one Postgres](0002-two-programs-one-postgres.md) | Accepted | 1, 3 |
-| 0003 | [pg-boss for the queue](0003-pg-boss-queue.md) | Accepted | 1 |
+| 0003 | [pg-boss for the queue](0003-pg-boss-queue.md) | **Implemented** | 1 |
 | 0004 | [KIE callbacks first, polling as a backup](0004-kie-callbacks-with-polling-backup.md) | Accepted | 1 |
-| 0005 | [Never resubmit a step left in `submitting`](0005-never-resubmit-submitting.md) | Accepted | 1 |
-| 0006 | [KIE extend returns only the new 8 seconds](0006-kie-extend-returns-8s.md) | Accepted | 1 |
-| 0007 | [ffmpeg on the worker instead of fal.ai](0007-ffmpeg-on-worker.md) | Accepted | 1 |
-| 0008 | [One music track across the full video](0008-single-music-track.md) | Accepted | 1 |
+| 0005 | [Never resubmit a step left in `submitting`](0005-never-resubmit-submitting.md) | **Implemented** | 1 |
+| 0006 | [What KIE's extend returns, and how merge handles it](0006-kie-extend-returns-8s.md) | **Implemented** (revised after the first Veo 3.1 run) | 1 |
+| 0007 | [ffmpeg on the worker instead of fal.ai](0007-ffmpeg-on-worker.md) | **Implemented** | 1 |
+| 0008 | [One music track across the full video](0008-single-music-track.md) | **Implemented** (no tracks yet) | 1 |
 | 0009 | [The video is checked, not only the image](0009-video-fidelity-check.md) | Accepted | 1–2 |
-| 0010 | [QA total computed in code](0010-qa-score-in-code.md) | Accepted | 1 |
+| 0010 | [QA total computed in code](0010-qa-score-in-code.md) | **Implemented** | 1 |
 | 0011 | [Credit ledger: append-only, locked per brand](0011-credit-ledger-locking.md) | **Implemented** | 0 |
 | 0012 | [Cloudflare R2 for files](0012-r2-storage.md) | Accepted | 1 |
-| 0013 | [The AI label is added by code](0013-ai-label-by-code.md) | Accepted | 1 |
-| 0014 | [Photo jobs get captions too](0014-photo-jobs-get-captions.md) | Accepted | 1 |
-| 0015 | [Worker and CLI before any UI](0015-worker-cli-first.md) | Accepted | 1–2 |
+| 0013 | [The AI label is added by code](0013-ai-label-by-code.md) | **Implemented** | 1 |
+| 0014 | [Photo jobs get captions too](0014-photo-jobs-get-captions.md) | **Implemented** | 1 |
+| 0015 | [Worker and CLI before any UI](0015-worker-cli-first.md) | **Implemented** | 1–2 |
 | 0016 | [Manual credits for the pilot](0016-manual-credits-for-pilot.md) | Accepted | 3, 5 |
 | 0017 | [Tenant isolation through `forBrand` and `asAdmin`](0017-tenant-isolation.md) | **Implemented** | 0 |
 | 0018 | [Only `@sms/config` reads environment variables](0018-config-single-env-reader.md) | **Implemented** | 0 |
@@ -39,3 +39,12 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0020 | [Monorepo tooling](0020-monorepo-tooling.md) | **Implemented** | 0 |
 | 0021 | [Better Auth tables written by hand](0021-better-auth-tables.md) | **Implemented** | 0, 3 |
 | 0022 | [Neon over WebSockets on networks that block port 5432](0022-neon-websocket-transport.md) | **Implemented** | 0 |
+| 0023 | [The step runner: one safe "advance" call, compare-and-set, and a sweeper](0023-step-runner.md) | **Implemented** | 1 |
+| 0024 | [Provider adapters: thin `fetch` clients, typed errors, and fakes](0024-provider-adapters.md) | **Implemented** | 1 |
+| 0025 | [The worker: one pg-boss queue, real ffmpeg, and a developer CLI](0025-worker-queue-cli.md) | **Implemented** | 1 |
+| 0026 | [The music library lives in storage, not in git](0026-music-library-in-storage.md) | **Implemented** | 1 |
+| 0027 | [OpenAI or Claude, chosen by one setting](0027-openai-or-claude.md) | **Implemented** | 1 |
+| 0028 | [Optional Telegram delivery, chosen per job](0028-optional-telegram-delivery.md) | **Implemented** | 1 |
+| 0029 | [Video on Veo 3.1 Lite through KIE's market jobs API](0029-veo-3-1-lite.md) | **Implemented** | 1 |
+| 0030 | [Build the admin panel and store portal before calibration](0030-ui-before-calibration.md) | Accepted | 1–4 |
+| 0031 | [The web app: Next.js 16, Better Auth, one code path for admin and store](0031-web-app.md) | **Implemented** (local) | 3, 4 |

@@ -1,0 +1,13 @@
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "taskId": "task_veo31_123",
+    "model": "veo-3-1",
+    "state": "fail",
+    "resultJson": "",
+    "failCode": "501",
+    "failMsg": "Generation failed",
+    "costTime": 60000
+  }
+}

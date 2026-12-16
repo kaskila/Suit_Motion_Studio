@@ -39,3 +39,38 @@ export function createDb(
   const db = drizzle({ client: pool, schema, casing: 'snake_case' });
   return { db, close: () => pool.end() };
 }
+
+/**
+ * A plain SQL runner over either transport, for libraries that bring their own
+ * SQL (pg-boss). Shaped like pg-boss's `IDatabase`. Our own tables are never
+ * touched through this: they go through the query builder above.
+ */
+export type SqlExecutor = {
+  executeSql: (text: string, values?: unknown[]) => Promise<{ rows: unknown[] }>;
+  close: () => Promise<void>;
+};
+
+export function createSqlExecutor(
+  databaseUrl: string,
+  options: { maxConnections?: number; transport?: DbTransport } = {},
+): SqlExecutor {
+  const max = options.maxConnections ?? 5;
+  // Both pools take (text, values); one narrow type avoids their clashing overloads.
+  type Result = { rows: unknown[] };
+  type QueryPool = {
+    query: (text: string, values?: unknown[]) => Promise<Result | Result[]>;
+    end: () => Promise<void>;
+  };
+  const pool: QueryPool =
+    options.transport === 'websocket'
+      ? (new NeonPool({ connectionString: databaseUrl, max }) as unknown as QueryPool)
+      : (new pg.Pool({ connectionString: databaseUrl, max }) as unknown as QueryPool);
+  return {
+    executeSql: async (text, values) => {
+      const r = await pool.query(text, values);
+      // A query with several statements gives one result each: keep every row, in order.
+      return { rows: Array.isArray(r) ? r.flatMap((x) => x.rows) : r.rows };
+    },
+    close: () => pool.end(),
+  };
+}

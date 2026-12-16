@@ -28,5 +28,7 @@ Tests in different files share one database, so each test creates its own brands
 ## How it was implemented
 Versions: `embedded-postgres@18.7.0-beta.19` (first 17.9, moved to 18.7 once Neon showed it runs 18.7). Every release of this package carries a "-beta" tag; that's how it numbers versions, not a sign of instability in Postgres itself. Its platform binaries need install scripts, which are allowed in `pnpm-workspace.yaml` → `allowBuilds`. A full run takes about 8–11 seconds on this machine.
 
+**Encoding (Phase 1):** on Windows, `initdb` uses the system code page, so the cluster was created in WIN1252. It could not store the 👔 in the V5 caption prompt. `test/global-setup.ts` now passes `initdbFlags: ['--encoding=UTF8', '--locale=C']`, which matches Neon. `packages/pipeline` reuses the same setup file through its `vitest.config.ts`.
+
 ## Revisit when
 Tests need extensions that the embedded build lacks (for example `pgvector`). Then switch to a Neon branch per CI run.

@@ -14,7 +14,10 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @sms/db run db:generate",
     "db:migrate": "pnpm --filter @sms/db run db:migrate",
-    "db:check": "pnpm --filter @sms/db run db:check"
+    "db:check": "pnpm --filter @sms/db run db:check",
+    "worker": "pnpm --filter @sms/worker run start",
+    "job": "pnpm --filter @sms/worker run job",
+    "web": "pnpm --filter @sms/web run dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

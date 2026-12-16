@@ -1,0 +1,13 @@
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "taskId": "task_veo31_123",
+    "model": "veo-3-1",
+    "state": "success",
+    "resultJson": "{\"data\":{\"result_urls\":[\"https://tempfile.example/veo31_123.mp4\"],\"origin_urls\":[\"https://tempfile.example/veo31_123_720p.mp4\"]}}",
+    "failCode": "",
+    "failMsg": "",
+    "costTime": 95000
+  }
+}

@@ -1,6 +1,6 @@
 # 0014 · Photo jobs get captions too
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-15
 - **Phase:** 1
 
@@ -11,4 +11,4 @@ Photo jobs also run the `captions` step. This changes the original spec, which g
 Captions cost almost nothing and stores post photos as well.
 
 ## How it was implemented
-Not implemented yet (Phase 1).
+`flowFor` in `packages/pipeline/src/flow.ts` puts `captions` in every job type, including photo jobs: analyze → image → image_qa → captions → deliver. Tested end to end in `pipeline.test.ts` ("a photo job is delivered with a photo, five labelled captions and settled credits").

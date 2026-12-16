@@ -20,5 +20,20 @@ jobs:
       - run: pnpm lint
       - run: pnpm format:check
       - run: pnpm typecheck
+      # The worker's media tests run real ffmpeg (they are skipped without it).
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       # The db tests start their own throwaway Postgres (embedded-postgres).
       - run: pnpm test
+      # The web app builds without any settings: signed-in pages render per request.
+      - run: pnpm --filter @sms/web exec next build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+
+  worker-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # Build only, to catch a broken Dockerfile. Nothing is pushed.
+      - run: docker build -f apps/worker/Dockerfile -t sms-worker .
+      - run: docker run --rm sms-worker ffmpeg -hide_banner -version

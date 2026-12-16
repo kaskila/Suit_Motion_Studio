@@ -44,7 +44,18 @@ export const stepKind = pgEnum('step_kind', [
   'captions',
   'deliver',
 ]);
-export const stepStatus = pgEnum('step_status', ['pending', 'submitting', 'waiting', 'succeeded', 'failed']);
+/**
+ * pending → running → succeeded | failed            (work done inside the worker)
+ * pending → submitting → waiting → succeeded | failed (a paid provider task)
+ */
+export const stepStatus = pgEnum('step_status', [
+  'pending',
+  'running',
+  'submitting',
+  'waiting',
+  'succeeded',
+  'failed',
+]);
 export const reviewReason = pgEnum('review_reason', [
   'qa_failed',
   'judge_unavailable',
@@ -184,6 +195,11 @@ export type JobOptions = {
   ageBand?: string;
   build?: string;
   keepVeoAudio?: boolean;
+  /**
+   * Also send the finished work to this Telegram chat. Chosen per job by the
+   * person who starts it; absent means email only (docs/decisions/0028).
+   */
+  telegramChatId?: string;
 };
 
 export const job = pgTable(
@@ -235,7 +251,14 @@ export const jobStep = pgTable(
     providerTaskId: text(),
     callbackToken: text(),
     pollCount: integer().notNull().default(0),
+    lastPolledAt: timestamp({ withTimezone: true }),
+    /** Set by the KIE callback endpoint. A callback newer than the last poll triggers a poll at once. */
+    callbackReceivedAt: timestamp({ withTimezone: true }),
+    /** Backoff: the step is not started before this time. */
+    notBefore: timestamp({ withTimezone: true }),
     input: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** The step's result in our own terms (asset IDs, QA verdict), read by later steps. */
+    output: jsonb().$type<Record<string, unknown>>(),
     requestJson: jsonb(),
     responseJson: jsonb(),
     costUsdMicros: bigint({ mode: 'number' }).notNull().default(0),

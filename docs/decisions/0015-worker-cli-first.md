@@ -1,6 +1,6 @@
 # 0015 · Worker and CLI before any UI
 
-- **Status:** Accepted
+- **Status:** Implemented
 - **Date:** 2026-12-15
 - **Phase:** 1–2
 
@@ -11,4 +11,4 @@ Build the pipeline engine with a command-line tool first (`pnpm job run ...`), a
 A working replacement in about 3 weeks, real cost and quality numbers for Gate 1, and work that is needed whatever the pilot shows.
 
 ## How it was implemented
-Not implemented yet (Phase 1).
+`apps/worker/src/cli.ts`: `pnpm job run | watch | status | approve | reject | replay` and `pnpm job music add | list`. See [0025](0025-worker-queue-cli.md).

@@ -1,6 +1,6 @@
 # 0008 · One music track across the full video
 
-- **Status:** Accepted
+- **Status:** Implemented (no tracks yet: O10)
 - **Date:** 2026-12-15
 - **Phase:** 1
 
@@ -14,7 +14,7 @@ By default, drop Veo's audio and lay one licensed instrumental track, chosen by 
 Smooth sound, and clear music rights.
 
 ## How it was implemented
-Not implemented yet (Phase 1). Music source is open question O10.
+The merge step (`packages/pipeline/src/steps/local.ts`) and `FfmpegMedia.mergeClips`: the track loops if it is short and fades out over the last second. The tracks live in storage, not in git ([0026](0026-music-library-in-storage.md)). Until tracks are bought (open question O10), the library is empty and merges keep Veo's audio with a 0.5 s crossfade.
 
 ## Revisit when
 Veo's audio stays smooth across the join in 10 calibration videos.

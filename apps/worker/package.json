@@ -1,0 +1,23 @@
+{
+  "name": "@sms/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "start": "tsx --env-file-if-exists=../../.env src/main.ts",
+    "job": "tsx --env-file-if-exists=../../.env src/cli.ts"
+  },
+  "dependencies": {
+    "@sms/config": "workspace:*",
+    "@sms/db": "workspace:*",
+    "@sms/pipeline": "workspace:*",
+    "@sms/prompts": "workspace:*",
+    "@sms/providers": "workspace:*",
+    "@sms/queue": "workspace:*",
+    "pg-boss": "^12.42.1",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  }
+}

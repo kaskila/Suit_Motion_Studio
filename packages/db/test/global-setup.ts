@@ -1,5 +1,5 @@
 /**
- * Starts a throwaway Postgres 17 for the test run, applies every migration,
+ * Starts a throwaway Postgres (18.7) for the test run, applies every migration,
  * and hands the URL to the tests. Nothing to install and no account needed.
  * See docs/decisions/0019-embedded-postgres-for-tests.md.
  */
@@ -39,7 +39,12 @@ export default async function setup(project: TestProject) {
     user: 'postgres',
     password: 'postgres',
     port,
-    persistent: false,
+    // We delete the folder ourselves below: the library's own cleanup runs
+    // inside stop() and fails with EBUSY on Windows while files are still closing.
+    persistent: true,
+    // Neon is UTF-8. Without this, Windows creates the cluster in WIN1252 and
+    // text such as the emoji in the caption prompt cannot be stored.
+    initdbFlags: ['--encoding=UTF8', '--locale=C'],
     onLog: () => {},
     onError: () => {},
   });
@@ -60,6 +65,7 @@ export default async function setup(project: TestProject) {
 
   return async () => {
     await pg.stop();
-    await rm(dataDir, { recursive: true, force: true }).catch(() => {});
+    // A leftover temp folder is harmless; a failed test run because of one is not.
+    await rm(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});
   };
 }

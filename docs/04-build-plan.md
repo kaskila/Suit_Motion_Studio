@@ -39,26 +39,33 @@ Dates are placeholders. Re-plan after Gate 1.
 - [x] Neon project (Postgres 18.7, Frankfurt), `dev` and `staging` branches created, `dev` migrated and checked with `pnpm db:check` ([0022](decisions/0022-neon-websocket-transport.md))
 - [x] R2 bucket `sms-dev` (location hint Western Europe, public access off) and token `sms-dev-worker` (Object Read & Write, `sms-dev` only). Write, read and delete checked; writes to other buckets are refused
 - [ ] Sentry project: skipped for now, moved to Phase 3, when the code that sends errors to Sentry is added
-- [ ] **Your action:** push the repo to GitHub so CI runs
+- [x] Repo pushed to GitHub (`kaskila/Suit_Motion_Studio`); first CI run passed
 
 **Done when:** `pnpm test` passes in CI, migrations run on Neon, and the ledger race test is green.
-Status: tests pass locally (25 tests). CI and Neon are waiting on the two actions above.
+Status: **done.** 25 tests pass in CI, and migrations are applied on Neon `dev`.
 
 ## Phase 1 · Pipeline engine (weeks 2–3)
 
-- [ ] `packages/providers`: KIE (image, Veo start, Veo extend, poll), OpenAI (vision judge, text), R2 file store, Resend, Telegram. Fake versions of each
-- [ ] Record two or three real KIE and OpenAI responses as fixtures, and test the adapters' parsing against them
-- [ ] `packages/pipeline`: step runner, submit protocol (`submitting` → `waiting`), resume rules, retry and backoff policy
-- [ ] Steps: `analyze`, `image`, `image_qa` (with retries and corrections), `video_1`, `extend`, `merge`, `video_qa`, `captions`, `deliver`
-- [ ] ffmpeg helpers: join, audio track, frames, thumbnail. Docker image for the worker with ffmpeg included
-- [ ] Copy every provider output to R2 straight away
-- [ ] Seed `PromptVersion` from the V5 prompts plus the new `suit_analysis` and `image_judge` prompts
-- [ ] Music library: 6–10 licensed instrumental tracks, tagged by suit type
-- [ ] KIE callback endpoint (`apps/web/app/api/webhooks/kie`), even before the rest of the web app exists
-- [ ] CLI: `pnpm job run --brand demo --photo ./suit.jpg --type video [--direct]`, `pnpm job status <id>`, `pnpm job replay <id> --from image_qa`
+- [x] `packages/providers`: KIE (image, Veo start, Veo extend, poll), OpenAI (vision judge, text), R2 file store, Resend, Telegram. Fake versions of each ([0024](decisions/0024-provider-adapters.md))
+- [ ] Record two or three real KIE and OpenAI responses as fixtures, and test the adapters' parsing against them (parsing is tested against fixtures built from the V5 shapes; real recordings come in slice 3)
+- [x] `packages/pipeline`: step runner, submit protocol (`submitting` → `waiting`), resume rules, retry and backoff policy ([0023](decisions/0023-step-runner.md))
+- [x] Steps: `analyze`, `image`, `image_qa` (with retries and corrections), `video_1`, `extend`, `merge`, `video_qa`, `captions`, `deliver`
+- [x] ffmpeg helpers: join, audio track, frames, thumbnail. Docker image for the worker with ffmpeg included ([0007](decisions/0007-ffmpeg-on-worker.md), [0025](decisions/0025-worker-queue-cli.md))
+- [x] Worker process on pg-boss: one `advance-job` queue, sweeper every minute, works over the WebSocket transport ([0025](decisions/0025-worker-queue-cli.md))
+- [x] Copy every provider output to R2 straight away (before the step is marked succeeded)
+- [x] Seed `PromptVersion` from the V5 prompts plus the new `suit_analysis` and `image_judge` prompts (`packages/prompts`, `seedPrompts`)
+- [x] Music library code: tracks in R2 under `library/music/`, picked by suit type, `pnpm job music add` ([0026](decisions/0026-music-library-in-storage.md))
+- [ ] Music tracks: buy 6–10 licensed instrumental tracks and add them (O10)
+- [ ] KIE callback route (`apps/web/app/api/webhooks/kie/[token]`): the handler (`handleKieCallback`) is built and tested; the route lands with the first web app deploy. Until then jobs rely on polling
+- [x] CLI: `pnpm job run --photo ./suit.jpg --type video [--direct]`, `watch`, `status`, `approve`, `reject`, `replay --from <step>` ([0025](decisions/0025-worker-queue-cli.md))
 - [ ] Crash test: kill the worker during each step and confirm the job resumes without a second paid submission
 
 **Done when:** one CLI command turns a suit photo into a passing photo, a 16 s video and captions in R2, with cost recorded per step. Killing the worker mid-job never causes a duplicate KIE task.
+
+Progress, by slice:
+1. **Slice 1, done:** providers, prompts, the pipeline engine and all nine steps, tested end to end with fake providers (31 pipeline tests, including the crash and race tests).
+2. **Slice 2, done:** real ffmpeg and the worker's Docker image, the worker process on pg-boss, the CLI with review commands, and the music library code. A fake-provider video job runs end to end on Neon `dev` through the real queue. 106 tests in total. The KIE callback route waits for the web app.
+3. **Slice 3, in progress:** real runs. Done so far (2026-12-16): OpenAI or Claude as a choice ([0027](decisions/0027-openai-or-claude.md)); optional Telegram delivery ([0028](decisions/0028-optional-telegram-delivery.md)); the move to Veo 3.1 Lite ([0029](decisions/0029-veo-3-1-lite.md)); a real photo job (delivered, $0.15) and a real video job (delivered, $0.64, 66 KIE credits) with Claude. The video run showed Veo 3.1's extend returns the whole 16 s video, and merge was fixed ([0006](decisions/0006-kie-extend-returns-8s.md)). Left: recorded fixtures and the crash test against the real worker.
 
 ## Phase 2 · Calibration and cost (week 4)
 
@@ -78,14 +85,16 @@ If not: fix prompts and the judge before building any UI.
 
 ## Phase 3 · Admin panel (weeks 5–6)
 
-- [ ] Web app skeleton: Next.js, Better Auth, admin role
-- [ ] Review queue: source photo next to outputs and QA scores, with approve / regenerate / reject-and-refund
-- [ ] Job inspector: steps, attempts, provider task IDs, raw requests and responses, costs, replay from a step
-- [ ] Brands: create a brand for a pilot store, grant pilot credits, suspend
-- [ ] New job form for the admin, run on a store's behalf (the same form the portal will use)
-- [ ] Reports: daily jobs, pass rate, cost, credits owed
+Started 2026-12-16, ahead of Gate 1 at the owner's choice ([0030](decisions/0030-ui-before-calibration.md)). Built and checked locally; not deployed. Before deploying, uploads must go straight to R2 (Vercel's request size limit, see [0031](decisions/0031-web-app.md)).
+
+- [x] Web app skeleton: Next.js 16, Better Auth, admin role ([0031](decisions/0031-web-app.md))
+- [x] Review queue: source photo next to outputs and QA scores, with approve / run again from a step / reject-and-refund
+- [x] Job inspector: steps, attempts, provider task IDs, costs, QA scores, replay from a step (raw requests and responses not shown yet)
+- [x] Brands: create a brand for a pilot store (with an owner account), grant or correct credits, suspend, daily cap, auto-deliver
+- [x] New job form for the admin, run on a store's behalf (the same form the portal uses)
+- [ ] Reports: daily jobs, pass rate, cost, credits owed (dashboard counts for 24 h and 7 days done; daily report to do)
 - [ ] Alerts: failed job, stalled queue (no step finished in 30 min), low KIE balance
-- [ ] Audit log on every admin action
+- [x] Audit log on every admin action
 - [ ] Deploy: web on Vercel, worker on Fly or Railway, production Neon and R2
 - [ ] Sentry: create projects for the worker and the web app, add the Sentry SDK, and set `SENTRY_DSN` in the hosting dashboards (skipped in Phase 0)
 
@@ -96,12 +105,12 @@ Continue only if at least 3 of the 5 pilot stores agree to pay, at a price that 
 
 ## Phase 4 · Store portal (weeks 7–9)
 
-- [ ] Sign-up, login, password reset, email verification
-- [ ] Brand kit: name, logo, colours, locations, WhatsApp, default audience
-- [ ] New job: upload, suit type, audience, photo or video, direct image, scene (default only for now)
-- [ ] Live status by step with an estimated wait (from the average step durations measured so far)
-- [ ] Results: preview, download, captions with copy buttons, AI label, WhatsApp share link
-- [ ] Credits: balance and history. Top-up request (admin adds the credits) until Phase 5
+- [x] Sign-up (creates the store), login, password reset. Email verification waits for Resend
+- [x] Brand kit: name, colours, locations, WhatsApp, default audience (logo upload to do)
+- [x] New job: upload, suit type, audience, photo or video, direct image, scene (default only for now)
+- [x] Live status by step (refreshes every 5 s). Estimated wait to do
+- [x] Results: preview, open, captions with copy buttons, AI label. WhatsApp share link to do
+- [x] Credits: balance and history. Top-ups are added by the admin until Phase 5
 - [ ] Emails: job ready, job failed (with refund), receipt
 - [ ] Rate limits and the daily job cap
 

@@ -1,0 +1,12 @@
+{
+  "code": 200,
+  "msg": "success",
+  "data": {
+    "taskId": "task_abc123",
+    "model": "gpt-image-2-image-to-image",
+    "state": "generating",
+    "resultJson": "",
+    "failCode": "",
+    "failMsg": ""
+  }
+}

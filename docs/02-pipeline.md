@@ -6,9 +6,9 @@
 | --- | --- | --- |
 | `photo` | analyze → image → image QA → captions → deliver | Model photo + 5 captions |
 | `video` | analyze → image → image QA → video 1 → extend → merge → video QA → captions → deliver | Model photo + 16 s video + 5 captions |
-| `video` with **direct image** | image QA (store photo already shows a person) → video 1 → extend → merge → video QA → captions → deliver | 16 s video + 5 captions |
+| `video` with **direct image** | analyze → image QA (store photo already shows a person) → video 1 → extend → merge → video QA → captions → deliver | 16 s video + 5 captions |
 
-With direct image, the store's own photo becomes the first frame. The image QA step then checks only for visual defects, because there is no separate original to compare against.
+With direct image, the store's own photo becomes the first frame. The image QA step then checks only for visual defects, because there is no separate original to compare against. `analyze` still runs, because captions and the video judge need the SuitSpec ([0023](decisions/0023-step-runner.md)).
 
 ## State machine
 
@@ -37,7 +37,7 @@ The current step is held in `Job.currentStep`, so status and step are separate f
 | `image` | Build the image prompt from a template + `SuitSpec` + job options (audience, scene). Generate the model photo from the source photo | KIE image-to-image | Callback, polling every 30 s as backup, 20 polls max |
 | `image_qa` | Judge the image against the source photo. On fail, go back to `image` with corrections | OpenAI vision | 3 images max per job |
 | `video_1` | Veo clip, seconds 0–8, from the approved image | KIE Veo | Callback, polling every 60 s as backup, 20 polls max |
-| `extend` | Veo extension, seconds 8–16, from the `video_1` task ID. **KIE returns only the new 8 s clip** | KIE Veo extend | Same as `video_1` |
+| `extend` | Veo extension, seconds 8–16, from the `video_1` task ID. **With Veo 3.1, KIE returns the whole 16 s video** (clip 1 again plus the new 8 s), so merge uses it alone ([0006](decisions/0006-kie-extend-returns-8s.md)) | KIE Veo extend | Same as `video_1` |
 | `merge` | Join the two clips, replace the audio with one music track, produce the final MP4 and a thumbnail | ffmpeg on the worker | 5 min timeout |
 | `video_qa` | Take 4 frames from the final video and judge each against the source photo | OpenAI vision + ffmpeg | 1 video retry, then review |
 | `captions` | Five platform captions as JSON, checked by zod. Code adds the AI label | OpenAI text | 2 retries |
@@ -72,9 +72,10 @@ sequenceDiagram
 | Step found in | Worker does |
 | --- | --- |
 | `pending` | Submit normally |
+| `running` (a step that works inside the worker) | Run it again once its lease is over (3 min; 6 for `merge`, 5 for `video_qa`) |
 | `submitting` with no task ID | **Do not resubmit.** The provider may have accepted it. Wait 10 minutes for a callback that matches the token, then send the job to `needs_review` with reason `submit_unknown` |
-| `waiting` | Resume polling |
-| `succeeded` but assets not copied | Copy again (copying is safe to repeat) |
+| `waiting` | Resume polling. The limit is time-based (20 poll intervals after the submit), so extra polls from callbacks don't count |
+| `succeeded` but assets not copied | Cannot happen: the file is copied to R2 before the step is marked succeeded. A failed copy is tried again 30 s later |
 
 Callbacks and polls can both arrive. Whichever comes first moves the step forward. The second one sees `succeeded` and does nothing.
 
@@ -128,7 +129,7 @@ Before launch, build a set of 30 suits under `test/fixtures/suits/`. For each, a
 
 ## Merge and audio
 
-KIE's extend returns only the new 8 s, so the two clips must be joined.
+Veo 3.1's extend returns the whole 16 s video, so merge re-encodes it on its own. If an extend ever returns only the new 8 s (shorter than 14 s), the two clips are joined instead ([0006](decisions/0006-kie-extend-returns-8s.md)).
 
 ```bash
 # 1. join both clips (re-encode so codec differences can't break the result)
@@ -144,7 +145,7 @@ ffmpeg -i joined.mp4 -i track.mp3 -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k
 ffmpeg -ss 12 -i final.mp4 -frames:v 1 thumb.jpg
 ```
 
-- **Audio:** each Veo clip makes its own music, and the two would not match at 8 s. By default, Veo's audio is dropped and one track from the licensed library (`packages/prompts/music/`) is used, chosen by suit type. A job option `keepVeoAudio` keeps Veo's audio with a 0.5 s crossfade, for testing. See [0008](decisions/0008-single-music-track.md).
+- **Audio:** each Veo clip makes its own music, and the two would not match at 8 s. By default, Veo's audio is dropped and one track from the licensed library is used, chosen by suit type and looped if it is shorter than the video. The library is kept in storage under `library/music/`, not in git ([0026](decisions/0026-music-library-in-storage.md)). A job option `keepVeoAudio` keeps Veo's audio with a 0.5 s crossfade, for testing, and the same happens while the library is empty. See [0008](decisions/0008-single-music-track.md).
 - **Seam:** the extend prompt asks Veo to continue from the last frame. If a visible jump shows up during calibration, add a 4-frame crossfade (`xfade=duration=0.15`) at 8 s.
 
 ## Captions

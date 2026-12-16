@@ -7,3 +7,14 @@ coverage/
 .env.*
 !.env.example
 .tmp/
+
+# CLI job outputs (pnpm job run)
+/out/
+
+# Web app build output
+.next/
+next-env.d.ts
+*.tsbuildinfo
+
+# Files shared by the web app and the worker in fake mode (DiskFakeFileStore)
+/.data/

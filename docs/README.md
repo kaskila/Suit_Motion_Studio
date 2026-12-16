@@ -11,6 +11,7 @@ Suit Motion Studio turns one suit photo from a store into a model photo checked 
 | [03-data-model.md](03-data-model.md) | Tables, enums, the credit ledger and how it stays consistent |
 | [04-build-plan.md](04-build-plan.md) | Phases, tasks, exit criteria and go/no-go gates |
 | [decisions/](decisions/README.md) | One record per decision and per feature built: what, why, how it works, how it was implemented. Plus open questions |
+| [walkthrough/](walkthrough/README.md) | Plain-language tour of what is built: the technology behind each part and how a job flows through it |
 | [06-v5-reference.md](06-v5-reference.md) | How each n8n V5 node maps to the platform, and known V5 bugs |
 
 ## Reference material
