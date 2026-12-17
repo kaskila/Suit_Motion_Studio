@@ -39,6 +39,7 @@ export const STEP_LABEL: Record<string, string> = {
   analyze: 'Reading the suit',
   image: 'Making the model photo',
   image_qa: 'Checking the photo',
+  parallax: 'Making the 3D photo',
   video_1: 'Filming, first 8 seconds',
   extend: 'Filming, next 8 seconds',
   merge: 'Editing the video',

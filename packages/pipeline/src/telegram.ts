@@ -34,7 +34,10 @@ export async function sendJobToTelegram(
   if (!job) throw new Error(`job ${jobId} not found`);
   const scope = forBrand(deps.db, job.brandId);
   const brand = await scope.brand.get();
-  const finals = (await listJobAssets(deps.db, jobId)).filter((a) => a.isFinal && a.kind !== 'thumbnail');
+  // The GIF is the same loop as parallax_video, smaller: Telegram gets the video only.
+  const finals = (await listJobAssets(deps.db, jobId)).filter(
+    (a) => a.isFinal && a.kind !== 'thumbnail' && a.kind !== 'parallax_gif',
+  );
   const suit = job.suitType.replace('_', ' ');
   const result: TelegramSendResult = { photos: 0, videos: 0, captionMessages: 0 };
 
@@ -46,6 +49,9 @@ export async function sendJobToTelegram(
     };
     if (a.kind === 'final_video') {
       await deps.messenger.sendVideo(chatId, file, `${brand?.name ?? 'Your store'}: your ${suit} suit video`);
+      result.videos++;
+    } else if (a.kind === 'parallax_video') {
+      await deps.messenger.sendVideo(chatId, file, `${brand?.name ?? 'Your store'}: 3D photo loop`);
       result.videos++;
     } else {
       await deps.messenger.sendPhoto(chatId, file, `${brand?.name ?? 'Your store'}: your ${suit} suit photo`);

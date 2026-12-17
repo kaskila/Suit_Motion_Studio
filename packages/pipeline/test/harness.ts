@@ -13,7 +13,7 @@ import {
   silentLogger,
 } from '@sms/providers';
 import { advanceJob } from '../src/runner';
-import { FakeClock, FakeMedia, FakeMusic, TestQueue, fakeLlmAnswers } from '../src/fakes';
+import { FakeClock, FakeMedia, FakeParallax, FakeMusic, TestQueue, fakeLlmAnswers } from '../src/fakes';
 import type { PipelineDeps } from '../src/deps';
 import { startJob, type StartJobInput } from '../src/start';
 
@@ -32,6 +32,7 @@ export function makeWorld(db: Db, opts: { callbackBaseUrl?: string } = {}) {
   const kie = new FakeKie(files);
   const llm = new FakeLlm(fakeLlmAnswers());
   const media = new FakeMedia();
+  const parallax = new FakeParallax();
   const mailer = new FakeMailer();
   const alerts = new FakeAlerts();
   const messenger = new FakeMessenger();
@@ -43,6 +44,7 @@ export function makeWorld(db: Db, opts: { callbackBaseUrl?: string } = {}) {
     llm,
     files,
     media,
+    parallax,
     music: new FakeMusic(),
     mailer,
     messenger,
@@ -59,6 +61,7 @@ export function makeWorld(db: Db, opts: { callbackBaseUrl?: string } = {}) {
     kie,
     llm,
     media,
+    parallax,
     mailer,
     messenger,
     alerts,

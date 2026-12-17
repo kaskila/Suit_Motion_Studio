@@ -1,6 +1,6 @@
 /**
  * Steps that run inside the worker and create no provider task:
- * analyze, image_qa, merge, video_qa, captions, deliver.
+ * analyze, image_qa, parallax, merge, video_qa, captions, deliver.
  * Running one again after a crash is safe (it costs a few cents of OpenAI at most).
  */
 import { QA_THRESHOLDS, RETRIES, SIGNED_URL_TTL_SECONDS } from '@sms/config';
@@ -18,6 +18,7 @@ import {
 import { imageJudgeDefectsOnly } from '@sms/prompts';
 import { isProviderError } from '@sms/providers';
 import { finishCaptions } from '../captions';
+import { flowFor } from '../flow';
 import {
   StepError,
   assetById,
@@ -166,6 +167,73 @@ async function bestImage(ctx: StepContext, fallbackId: string): Promise<string> 
   const scored = results.filter((r) => imageSteps.has(r.jobStepId) && r.verified && r.score !== null);
   scored.sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
   return scored[0]?.candidateAssetId ?? fallbackId;
+}
+
+// ---------------------------------------------------------------- parallax
+
+/**
+ * The free 3D-photo loop of the approved model photo (docs/decisions/0034).
+ * The model is never moved, only the background, so no new quality check is
+ * needed. It is an extra: if it cannot be made, the job carries on without it.
+ */
+export const parallax: LocalStep = async (ctx) => {
+  const { files, db, log } = ctx.deps;
+  const qa = await outputOf(ctx, 'image_qa');
+  const image = await assetById(ctx, qa.approvedAssetId);
+  let loop;
+  try {
+    loop = await ctx.deps.parallax.make(await files.get(image.storageKey));
+  } catch (e) {
+    const error = e instanceof Error ? e.message : String(e);
+    log.warn('parallax loop skipped', { jobId: ctx.job.id, error });
+    return { output: { skipped: true, imageAssetId: image.id, error: error.slice(0, 500) } };
+  }
+
+  const n = ctx.step.attempt;
+  const videoKey = storageKey(ctx.job, `parallax_video-${n}`, 'mp4');
+  const gifKey = storageKey(ctx.job, `parallax_gif-${n}`, 'gif');
+  const storedVideo = await files.put(videoKey, loop.video, 'video/mp4');
+  const storedGif = await files.put(gifKey, loop.gif, 'image/gif');
+  const common = { brandId: ctx.job.brandId, jobId: ctx.job.id, jobStepId: ctx.step.id };
+  const videoAsset = await upsertAsset(db, {
+    ...common,
+    kind: 'parallax_video',
+    storageKey: videoKey,
+    mime: storedVideo.mime,
+    bytes: storedVideo.bytes,
+  });
+  const gifAsset = await upsertAsset(db, {
+    ...common,
+    kind: 'parallax_gif',
+    storageKey: gifKey,
+    mime: storedGif.mime,
+    bytes: storedGif.bytes,
+  });
+  return {
+    output: {
+      skipped: false,
+      imageAssetId: image.id,
+      videoAssetId: videoAsset.id,
+      gifAssetId: gifAsset.id,
+      ...loop.details,
+    },
+  };
+};
+
+/** The parallax step's assets, or nulls when the job has none (skipped, or started before it existed). */
+async function parallaxAssets(ctx: StepContext): Promise<{ video: Asset | null; gif: Asset | null }> {
+  if (!flowFor(ctx.job).includes('parallax')) return { video: null, gif: null };
+  let out;
+  try {
+    out = await outputOf(ctx, 'parallax');
+  } catch (e) {
+    if (e instanceof StepError) return { video: null, gif: null };
+    throw e;
+  }
+  if (out.skipped || typeof out.videoAssetId !== 'string' || typeof out.gifAssetId !== 'string') {
+    return { video: null, gif: null };
+  }
+  return { video: await assetById(ctx, out.videoAssetId), gif: await assetById(ctx, out.gifAssetId) };
 }
 
 // ---------------------------------------------------------------- merge
@@ -330,12 +398,18 @@ export const deliver: LocalStep = async (ctx) => {
   const finalIds: string[] = [];
   let videoKey: string | null = null;
   let imageKey: string | null = null;
+  let loopKey: string | null = null;
 
   if (!ctx.job.directImage) {
     const qa = await outputOf(ctx, 'image_qa');
     const img = await assetById(ctx, qa.approvedAssetId);
     finalIds.push(img.id);
     imageKey = img.storageKey;
+  }
+  const loop = await parallaxAssets(ctx);
+  if (loop.video && loop.gif) {
+    finalIds.push(loop.video.id, loop.gif.id);
+    loopKey = loop.video.storageKey;
   }
   if (ctx.job.type === 'video') {
     const m = await outputOf(ctx, 'merge');
@@ -355,6 +429,7 @@ export const deliver: LocalStep = async (ctx) => {
       const links = [
         imageKey ? `Photo: ${await files.signedUrl(imageKey, ttl)}` : null,
         videoKey ? `Video: ${await files.signedUrl(videoKey, ttl)}` : null,
+        loopKey ? `3D photo loop: ${await files.signedUrl(loopKey, ttl)}` : null,
       ].filter(Boolean);
       await mailer.send({
         to,
@@ -404,6 +479,7 @@ export const deliver: LocalStep = async (ctx) => {
 export const LOCAL_STEPS = {
   analyze,
   image_qa: imageQa,
+  parallax,
   merge,
   video_qa: videoQa,
   captions,

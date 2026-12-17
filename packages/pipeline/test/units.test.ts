@@ -64,10 +64,18 @@ describe('captions', () => {
 
 describe('flow', () => {
   it('lists the steps per job type', () => {
-    expect(flowFor({ type: 'photo', directImage: false })).toHaveLength(5);
+    expect(flowFor({ type: 'photo', directImage: false })).toEqual([
+      'analyze',
+      'image',
+      'image_qa',
+      'parallax',
+      'captions',
+      'deliver',
+    ]);
     expect(flowFor({ type: 'video', directImage: false })).toHaveLength(9);
     expect(flowFor({ type: 'video', directImage: true })).not.toContain('image');
-    expect(nextKind({ type: 'photo', directImage: false }, 'image_qa')).toBe('captions');
+    expect(nextKind({ type: 'photo', directImage: false }, 'image_qa')).toBe('parallax');
+    expect(flowFor({ type: 'video', directImage: false })).not.toContain('parallax');
     expect(nextKind({ type: 'video', directImage: false }, 'deliver')).toBeNull();
   });
 });

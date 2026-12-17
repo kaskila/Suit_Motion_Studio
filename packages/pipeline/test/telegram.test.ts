@@ -21,16 +21,17 @@ describe('Telegram delivery', () => {
     expect(deliver.output!.telegram).toBe('not_requested');
   });
 
-  it('sends the photo, then the five captions, to the chosen chat', async () => {
+  it('sends the photo, its 3D loop (not the GIF), then the five captions, to the chosen chat', async () => {
     const w = makeWorld(db);
     const { brand } = await makeBrand(db);
     const job = await startJob(w.deps, photoJob(brand.id, { options: { telegramChatId: CHAT } }));
     await w.run();
 
-    expect(w.messenger.sent.map((m) => m.kind)).toEqual(['photo', 'text']);
+    expect(w.messenger.sent.map((m) => m.kind)).toEqual(['photo', 'video', 'text']);
     expect(w.messenger.sent.every((m) => m.chatId === CHAT)).toBe(true);
     expect(w.messenger.sent[0]!.file).toBe('generated_image-1.png');
-    const text = w.messenger.sent[1]!.text!;
+    expect(w.messenger.sent[1]!.file).toBe('parallax_video-1.mp4');
+    const text = w.messenger.sent[2]!.text!;
     for (const label of ['Facebook:', 'Instagram:', 'TikTok:', 'LinkedIn:', 'YouTube Shorts:']) {
       expect(text).toContain(label);
     }
@@ -69,7 +70,7 @@ describe('Telegram delivery', () => {
     await w.run();
     expect(await sendJobToTelegram(w.deps, job.id, CHAT)).toEqual({
       photos: 1,
-      videos: 0,
+      videos: 1,
       captionMessages: 1,
     });
     await expect(sendJobToTelegram(w.deps, job.id, '@mystore')).rejects.toThrow(/not a Telegram chat ID/);

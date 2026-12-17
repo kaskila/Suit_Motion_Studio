@@ -16,6 +16,9 @@ WORKDIR /app
 COPY . .
 # Production dependencies of the worker and the packages it uses; no test Postgres.
 RUN pnpm install --frozen-lockfile --prod --filter @sms/worker...
+# The depth model for the 3D-photo loop (about 100 MB, docs/decisions/0034),
+# downloaded now so no job waits for it.
+RUN pnpm --filter @sms/worker prefetch-models
 
 ENV NODE_ENV=production
 USER node

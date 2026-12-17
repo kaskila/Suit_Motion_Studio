@@ -32,6 +32,31 @@ export const STEP_LEASE_SECONDS = {
   default: 180,
   merge: 360,
   video_qa: 300,
+  // The first run on a new machine downloads the depth model (about 100 MB).
+  parallax: 600,
+} as const;
+
+/**
+ * The free 3D-photo loop on photo jobs (docs/decisions/0034). Values come from
+ * the prototype the owner approved on 2026-12-17.
+ */
+export const PARALLAX = {
+  /** Depth Anything V2 Small, Apache-2.0 (the larger sizes are non-commercial). */
+  depthModel: 'onnx-community/depth-anything-v2-small',
+  /** 6 s rather than the prototype's 4: the owner asked for slower, smoother movement. */
+  seconds: 6,
+  fps: 30,
+  /** Largest background shift, as a share of the image width (40 px at 768 px). */
+  amplitude: 0.052,
+  /** Vertical movement as a share of the horizontal movement. */
+  vertical: 0.35,
+  /** The frame is zoomed in this much so moved edges never show, plus a slow 1.5% "breath". */
+  zoom: 1.05,
+  breath: 0.015,
+  /** Images wider than this are scaled down first, to keep rendering fast. */
+  maxWidth: 1080,
+  /** 320 px at 15 fps keeps a smooth 6 s GIF near 6.5 MB (360 px: 8.3 MB). */
+  gif: { width: 320, fps: 15 },
 } as const;
 
 /** How long a step left in `submitting` waits for a matching callback before review (docs/decisions/0005). */
@@ -151,3 +176,6 @@ export const RETENTION_DAYS = {
  * the repository root (git-ignored). See DiskFakeFileStore.
  */
 export const FAKE_FILES_FOLDER = '.data/fake-files';
+
+/** Downloaded AI models (the parallax depth model), relative to the repository root. Git-ignored. */
+export const MODELS_FOLDER = '.data/models';

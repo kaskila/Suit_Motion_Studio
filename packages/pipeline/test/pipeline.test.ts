@@ -19,7 +19,7 @@ const VIDEO_TRAIL = [
 ];
 
 describe('happy paths', () => {
-  it('a photo job is delivered with a photo, five labelled captions and settled credits', async () => {
+  it('a photo job is delivered with a photo, its 3D loop, five labelled captions and settled credits', async () => {
     const w = makeWorld(db);
     const { brand, ownerEmail } = await makeBrand(db, 5);
     const job = await startJob(w.deps, photoJob(brand.id));
@@ -31,6 +31,7 @@ describe('happy paths', () => {
       'analyze#1:succeeded',
       'image#1:succeeded',
       'image_qa#1:succeeded',
+      'parallax#1:succeeded',
       'captions#1:succeeded',
       'deliver#1:succeeded',
     ]);
@@ -43,8 +44,12 @@ describe('happy paths', () => {
     expect(captions.find((c) => c.platform === 'linkedin')!.text).toContain('Visual created with AI.');
 
     const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal);
-    expect(finals.map((a) => a.kind)).toEqual(['generated_image']);
-    expect(w.files.files.has(finals[0]!.storageKey)).toBe(true);
+    expect(finals.map((a) => a.kind).sort()).toEqual(['generated_image', 'parallax_gif', 'parallax_video']);
+    for (const f of finals) expect(w.files.files.has(f.storageKey)).toBe(true);
+    // The loop is made from the approved image, and costs nothing.
+    expect(w.parallax.made).toHaveLength(1);
+    expect(s.steps.find((x) => x.kind === 'parallax')!.costUsdMicros).toBe(0);
+    expect(w.mailer.sent[0]!.text).toContain('3D photo loop: ');
 
     expect(w.kie.submitCount()).toBe(1);
     expect(w.mailer.sent).toHaveLength(1);
@@ -112,6 +117,33 @@ describe('happy paths', () => {
     const s = await summary(db, job.id);
     expect(s.job.status).toBe('failed');
     expect(await verifyLedger(db)).toEqual([]);
+  });
+
+  it('a photo job is still delivered when the 3D loop cannot be made', async () => {
+    const w = makeWorld(db);
+    const { brand } = await makeBrand(db, 5);
+    w.parallax.fail = new Error('depth model missing');
+    const job = await startJob(w.deps, photoJob(brand.id));
+    await w.run();
+
+    const s = await summary(db, job.id);
+    expect(s.job.status).toBe('delivered');
+    expect(s.job.needsReview).toBe(false);
+    const step = s.steps.find((x) => x.kind === 'parallax')!;
+    expect(step.status).toBe('succeeded');
+    expect(step.output).toMatchObject({ skipped: true, error: 'depth model missing' });
+    const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal);
+    expect(finals.map((a) => a.kind)).toEqual(['generated_image']);
+    expect(w.mailer.sent[0]!.text).not.toContain('3D photo loop');
+  });
+
+  it('a video job has no 3D loop', async () => {
+    const w = makeWorld(db);
+    const { brand } = await makeBrand(db, 5);
+    const job = await startJob(w.deps, videoJob(brand.id));
+    await w.run();
+    expect((await summary(db, job.id)).steps.map((x) => x.kind)).not.toContain('parallax');
+    expect(w.parallax.made).toHaveLength(0);
   });
 
   it('a direct-image video job uses the store photo as the first frame and checks only defects', async () => {

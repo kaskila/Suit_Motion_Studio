@@ -4,7 +4,7 @@ The steps a job runs come from `flowFor` in `packages/pipeline/src/flow.ts`:
 
 | Job | Steps |
 | --- | --- |
-| Photo | analyze → image → image_qa → captions → deliver |
+| Photo | analyze → image → image_qa → parallax → captions → deliver |
 | Video | analyze → image → image_qa → video_1 → extend → merge → video_qa → captions → deliver |
 | Video from a ready image (`--direct`) | analyze → image_qa → video_1 → extend → merge → video_qa → captions → deliver |
 
@@ -37,6 +37,17 @@ Code: `packages/pipeline/src/steps/local.ts` (steps run in the worker) and `step
 
   Pass: score ≥ 80 **and** colour ≥ 7 ([0010](../decisions/0010-qa-score-in-code.md)). For a `--direct` job (the store sent a ready model photo) only defects are checked.
 - **Fails:** a new image, up to 3 in total; then review.
+
+## 3b. parallax (photo jobs only)
+
+- **Uses:** Depth Anything V2 Small, an open depth model (Apache-2.0), run on the worker's CPU in a short-lived child process (`apps/worker/src/parallax-depth.mjs`). Then `sharp` for the layers, the worker itself for the frames, and ffmpeg to encode them (`apps/worker/src/parallax.ts`).
+- **Does:** turns the approved model photo into a free 6-second "3D photo" loop ([0034](../decisions/0034-parallax-3d-photo.md)):
+  1. The depth model marks what is near and what is far.
+  2. The model, and anything as near, becomes a still foreground. The background behind it is filled in from its surroundings.
+  3. The worker computes each frame itself, moving only the background, more the farther away it is, on a small loop that ends where it starts. The whole frame zooms very slowly. Lookups are bilinear, so movement is in fractions of a pixel and looks smooth. ffmpeg only encodes the frames.
+  4. The output is an MP4 (full size) and a 320 px GIF.
+- **Fidelity:** the model's pixels never move, so no new quality check is needed.
+- **Fails:** never fails the job. The step is marked skipped with the reason, and the job delivers without the loop.
 
 ## 4. video_1
 

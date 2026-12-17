@@ -8,6 +8,10 @@ allowBuilds:
   '@embedded-postgres/windows-x64': true
   '@embedded-postgres/linux-x64': true
   '@embedded-postgres/darwin-arm64': true
+  # The depth model (docs/decisions/0034) works without these: onnxruntime-node
+  # ships its CPU binaries in the package, and its script only fetches GPU extras.
+  onnxruntime-node: false
+  protobufjs: false
 
 minimumReleaseAgeExclude:
   - '@aws-sdk/checksums@3.1002.10'

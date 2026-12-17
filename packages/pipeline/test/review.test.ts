@@ -24,7 +24,7 @@ describe('resolveReview', () => {
   it('approve delivers the kept image and settles the credits, still marked as reviewed', async () => {
     const { w, brand, job } = await jobInReview();
     const r = await resolveReview(w.deps, job.id, { kind: 'approve' });
-    expect(r).toEqual({ ok: true, message: 'approved; continuing with captions' });
+    expect(r).toEqual({ ok: true, message: 'approved; continuing with parallax' });
     await w.run();
 
     const s = await summary(db, job.id);

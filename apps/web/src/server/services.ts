@@ -143,6 +143,7 @@ export async function pipelineDeps(): Promise<PipelineDeps> {
     videos: workerOnly('videos'),
     llm: workerOnly('llm'),
     media: workerOnly('media'),
+    parallax: workerOnly('parallax'),
     music: workerOnly('music'),
     messenger: new LogMessenger(s.log),
   };

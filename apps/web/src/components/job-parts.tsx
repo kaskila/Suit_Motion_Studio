@@ -154,6 +154,19 @@ export function StepTable({ steps, qa }: { steps: JobStep[]; qa: QaResult[] }) {
 
 function AssetPreview({ asset }: { asset: Asset }) {
   const src = `/api/assets/${asset.id}`;
+  if (asset.kind === 'parallax_video') {
+    // A short silent loop: it plays by itself, like the GIF it stands for.
+    return (
+      <video
+        src={src}
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="w-full rounded-md bg-stone-100 object-contain"
+      />
+    );
+  }
   if (asset.mime.startsWith('video/')) {
     return (
       <video
@@ -180,12 +193,18 @@ const KIND_LABEL: Record<string, string> = {
   thumbnail: 'Video cover',
   clip: 'Clip',
   qa_frame: 'Check frame',
+  parallax_video: '3D photo',
+  parallax_gif: '3D photo (GIF)',
 };
 
 /** The source photo next to the finished photo and video. */
 export function Outputs({ detail, showAll }: { detail: JobDetail; showAll?: boolean }) {
   const source = detail.assets.find((a) => a.kind === 'source_photo');
-  const finals = detail.assets.filter((a) => a.isFinal && a.kind !== 'thumbnail');
+  // The GIF is the same loop as the 3D photo video: offered as a link under it, not shown twice.
+  const finals = detail.assets.filter(
+    (a) => a.isFinal && a.kind !== 'thumbnail' && a.kind !== 'parallax_gif',
+  );
+  const gif = detail.assets.find((a) => a.isFinal && a.kind === 'parallax_gif');
   const extra = showAll ? detail.assets.filter((a) => !a.isFinal && a.kind !== 'source_photo') : [];
   const shown = [...(source ? [source] : []), ...finals, ...extra];
   if (shown.length === 0) return null;
@@ -196,9 +215,16 @@ export function Outputs({ detail, showAll }: { detail: JobDetail; showAll?: bool
           <AssetPreview asset={a} />
           <figcaption className="flex items-center justify-between text-xs text-stone-600">
             <span>{KIND_LABEL[a.kind] ?? a.kind}</span>
-            <a href={`/api/assets/${a.id}`} target="_blank" rel="noreferrer" className="underline">
-              Open
-            </a>
+            <span className="space-x-3">
+              <a href={`/api/assets/${a.id}`} target="_blank" rel="noreferrer" className="underline">
+                {a.kind === 'parallax_video' ? 'MP4' : 'Open'}
+              </a>
+              {a.kind === 'parallax_video' && gif && (
+                <a href={`/api/assets/${gif.id}`} target="_blank" rel="noreferrer" className="underline">
+                  GIF
+                </a>
+              )}
+            </span>
           </figcaption>
         </figure>
       ))}

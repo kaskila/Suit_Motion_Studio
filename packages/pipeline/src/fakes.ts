@@ -3,7 +3,15 @@
  * fake model answers. Used by tests and by the worker with FAKE_PROVIDERS=1.
  */
 import type { FakeLlmHandler, LlmPurpose } from '@sms/providers';
-import type { Clock, JobQueue, MediaTools, MusicLibrary, MusicTrack } from './deps';
+import type {
+  Clock,
+  JobQueue,
+  MediaTools,
+  MusicLibrary,
+  MusicTrack,
+  ParallaxLoop,
+  ParallaxMaker,
+} from './deps';
 import type { CaptionsAnswer, JudgeAnswer, SuitSpec } from './schemas';
 
 export const FAKE_SUIT_SPEC: SuitSpec = {
@@ -99,6 +107,21 @@ export class FakeMedia implements MediaTools {
   }
   async durationSeconds(video: Uint8Array): Promise<number> {
     return this.merged.has(video) ? this.durationResult : this.extendSeconds;
+  }
+}
+
+/** Records each call; set `fail` to make the next calls throw. */
+export class FakeParallax implements ParallaxMaker {
+  readonly made: number[] = [];
+  fail: Error | null = null;
+  async make(image: Uint8Array): Promise<ParallaxLoop> {
+    if (this.fail) throw this.fail;
+    this.made.push(image.byteLength);
+    return {
+      video: new TextEncoder().encode('parallax-video'),
+      gif: new TextEncoder().encode('parallax-gif'),
+      details: { fake: true },
+    };
   }
 }
 

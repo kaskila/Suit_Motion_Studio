@@ -104,14 +104,19 @@ The worker can run on the laptop rather than on Railway, for example to keep the
    ```
    pnpm.cmd db:migrate:production
    ```
-3. Start the worker:
+3. Download the depth model for the 3D-photo loop once (about 100 MB, kept in `.data/models`). Without this, the first photo job downloads it:
+
+   ```
+   pnpm.cmd --filter @sms/worker prefetch-models
+   ```
+4. Start the worker:
 
    ```
    pnpm.cmd worker:production
    ```
 
    The `worker settings` line shows which database host it uses, so check that it is the production one.
-4. To switch back to Railway, stop the local worker (Ctrl+C) and start the Railway service. To use only the laptop, open the Railway service's **Settings** and remove the deployment, or pause the service.
+5. To switch back to Railway, stop the local worker (Ctrl+C) and start the Railway service. To use only the laptop, open the Railway service's **Settings** and remove the deployment, or pause the service.
 
 Running both at once is safe, because a step is never done twice, but it wastes compute.
 

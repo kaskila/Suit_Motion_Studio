@@ -16,6 +16,7 @@ const STEP_KINDS = [
   'analyze',
   'image',
   'image_qa',
+  'parallax',
   'video_1',
   'extend',
   'merge',

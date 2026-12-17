@@ -22,6 +22,13 @@
       "when": 1797346329423,
       "tag": "0002_pipeline_step_fields",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797495703255,
+      "tag": "0003_parallax",
+      "breakpoints": true
     }
   ]
 }

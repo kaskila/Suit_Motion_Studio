@@ -37,6 +37,7 @@ export const stepKind = pgEnum('step_kind', [
   'analyze',
   'image',
   'image_qa',
+  'parallax',
   'video_1',
   'extend',
   'merge',
@@ -70,6 +71,8 @@ export const assetKind = pgEnum('asset_kind', [
   'thumbnail',
   'qa_frame',
   'logo',
+  'parallax_video',
+  'parallax_gif',
 ]);
 export const platform = pgEnum('platform', ['facebook', 'instagram', 'tiktok', 'linkedin', 'youtube_shorts']);
 export const ledgerReason = pgEnum('ledger_reason', [

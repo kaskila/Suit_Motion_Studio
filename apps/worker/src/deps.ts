@@ -10,7 +10,14 @@
 import { resolve } from 'node:path';
 import { FAKE_FILES_FOLDER, loadEnv } from '@sms/config';
 import { createDb, seedPrompts, type DbHandle } from '@sms/db';
-import { FakeMedia, FakeMusic, fakeLlmAnswers, systemClock, type PipelineDeps } from '@sms/pipeline';
+import {
+  FakeMedia,
+  FakeParallax,
+  FakeMusic,
+  fakeLlmAnswers,
+  systemClock,
+  type PipelineDeps,
+} from '@sms/pipeline';
 import { PROMPT_SEEDS } from '@sms/prompts';
 import {
   AnthropicClient,
@@ -34,6 +41,7 @@ import {
 import { PgBossQueue } from '@sms/queue';
 import { FfmpegMedia } from './ffmpeg';
 import { StoredMusicLibrary } from './music';
+import { DepthParallax } from './parallax';
 
 export type Worker = {
   deps: PipelineDeps;
@@ -131,6 +139,7 @@ export async function buildWorker(opts: { supervise?: boolean; log?: Logger } = 
       llm: new FakeLlm(fakeLlmAnswers()),
       files,
       media: new FakeMedia(),
+      parallax: new FakeParallax(),
       music: new FakeMusic(),
     };
     log.warn('FAKE_PROVIDERS is on: no KIE, OpenAI, R2 or ffmpeg will be used', { files: FAKE_FILES_DIR });
@@ -154,6 +163,7 @@ export async function buildWorker(opts: { supervise?: boolean; log?: Logger } = 
       llm: buildLlm(log),
       files,
       media,
+      parallax: new DepthParallax({ ffmpegPath: env.FFMPEG_PATH, ffprobePath: env.FFPROBE_PATH }),
       music: new StoredMusicLibrary(files),
       callbackBaseUrl: env.KIE_CALLBACK_BASE_URL,
     };

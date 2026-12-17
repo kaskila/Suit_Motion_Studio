@@ -6,7 +6,7 @@ import type { Job, StepKind } from '@sms/db';
  * still run `analyze`: captions and the video judge need the SuitSpec.
  */
 export function flowFor(job: Pick<Job, 'type' | 'directImage'>): StepKind[] {
-  if (job.type === 'photo') return ['analyze', 'image', 'image_qa', 'captions', 'deliver'];
+  if (job.type === 'photo') return ['analyze', 'image', 'image_qa', 'parallax', 'captions', 'deliver'];
   if (job.directImage)
     return ['analyze', 'image_qa', 'video_1', 'extend', 'merge', 'video_qa', 'captions', 'deliver'];
   return ['analyze', 'image', 'image_qa', 'video_1', 'extend', 'merge', 'video_qa', 'captions', 'deliver'];

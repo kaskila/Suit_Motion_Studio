@@ -34,6 +34,21 @@ export interface MediaTools {
   durationSeconds(video: Uint8Array): Promise<number>;
 }
 
+/** The 3D-photo loop made from one image (docs/decisions/0034). */
+export type ParallaxLoop = {
+  /** Seamless H.264 loop, full size. */
+  video: Uint8Array;
+  /** The same loop, small, for websites and email. */
+  gif: Uint8Array;
+  /** Numbers worth keeping on the step: sizes, timings, the depth threshold. */
+  details: Record<string, unknown>;
+};
+
+/** Depth model plus ffmpeg. The worker runs the real thing; tests use a fake. */
+export interface ParallaxMaker {
+  make(image: Uint8Array): Promise<ParallaxLoop>;
+}
+
 export type MusicTrack = { id: string; title: string; bytes: Uint8Array };
 
 /** Licensed music, picked by suit type (docs/decisions/0008). */
@@ -55,6 +70,7 @@ export type PipelineDeps = {
   llm: LlmClient;
   files: FileStore;
   media: MediaTools;
+  parallax: ParallaxMaker;
   music: MusicLibrary;
   mailer: Mailer;
   /** Telegram delivery, for jobs whose options name a chat. */
