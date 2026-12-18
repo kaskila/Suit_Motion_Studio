@@ -13,7 +13,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { reset } = await searchParams;
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Sign in</h1>
+      <h1 className="mb-4 font-display text-3xl font-semibold">Sign in</h1>
       {reset && (
         <p className="mb-4 rounded-md bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
           Password changed. Sign in with the new one.

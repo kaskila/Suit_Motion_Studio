@@ -13,7 +13,7 @@ export default async function SignUpPage() {
   if (user) redirect(homeFor(user));
   return (
     <>
-      <h1 className="mb-1 text-xl font-semibold">Create your store account</h1>
+      <h1 className="mb-1 font-display text-3xl font-semibold">Create your store account</h1>
       <p className="mb-4 text-sm text-stone-600">You can start jobs once credits are added to your store.</p>
       <ActionForm action={signUp} submitLabel="Create account" pendingLabel="Creating…">
         <Field label="Store name">

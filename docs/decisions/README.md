@@ -53,3 +53,4 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0034 | [A free 3D-photo loop on every photo job](0034-parallax-3d-photo.md) | **Implemented**, changed by 0036 | 1, 3, 4 |
 | 0035 | [Rest when idle: the worker sleeps until the website wakes it](0035-rest-when-idle.md) | **Implemented** | 3 |
 | 0036 | [The 3D photo on request, and a clearer face](0036-3d-photo-on-request.md) | **Implemented** | 1, 3, 4 |
+| 0037 | [An "atelier" look for the sign-in pages](0037-atelier-sign-in.md) | **Implemented** | 3, 4 |

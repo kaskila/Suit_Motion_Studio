@@ -15,7 +15,7 @@ export default async function ResetPasswordPage({
   if (!token || error) {
     return (
       <>
-        <h1 className="mb-2 text-xl font-semibold">This link does not work</h1>
+        <h1 className="mb-2 font-display text-3xl font-semibold">This link does not work</h1>
         <p className="text-sm text-stone-600">
           It has expired or was already used.{' '}
           <Link href="/forgot-password" className="underline">
@@ -28,7 +28,7 @@ export default async function ResetPasswordPage({
   }
   return (
     <>
-      <h1 className="mb-4 text-xl font-semibold">Choose a new password</h1>
+      <h1 className="mb-4 font-display text-3xl font-semibold">Choose a new password</h1>
       <ActionForm action={resetPassword} submitLabel="Save password" pendingLabel="Saving…">
         <input type="hidden" name="token" value={token} />
         <Field label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
