@@ -17,7 +17,7 @@ import {
   type JobStep,
   type QaResult,
 } from '@sms/db';
-import { StepError, isTelegramChatId, startJob } from '@sms/pipeline';
+import { StepError, isTelegramChatId, requestExtra, startJob } from '@sms/pipeline';
 import { z } from 'zod';
 import { pipelineDeps, services } from './services';
 import { isUploadKeyOf, sniffImage, type UploadMime } from './uploads';
@@ -161,4 +161,39 @@ export async function loadJob(jobId: string, brandId: string | null): Promise<Jo
 
 export function isActive(job: Pick<Job, 'status'>): boolean {
   return job.status === 'queued' || job.status === 'running';
+}
+
+/**
+ * Where a delivered job's 3D photo is (docs/decisions/0036): made, being made,
+ * the last try did not work, or never asked for. Other jobs: `unavailable`.
+ */
+export type ThreeDState = 'ready' | 'making' | 'failed' | 'none' | 'unavailable';
+
+export function threeDState(detail: Pick<JobDetail, 'job' | 'steps' | 'assets'>): ThreeDState {
+  if (detail.job.status !== 'delivered') return 'unavailable';
+  if (detail.assets.some((a) => a.isFinal && a.kind === 'parallax_video')) return 'ready';
+  // Steps come oldest first: the last parallax step is the newest try.
+  const last = detail.steps.filter((s) => s.kind === 'parallax').at(-1);
+  if (!last) return 'none';
+  if (last.status === 'pending' || last.status === 'running') return 'making';
+  return 'failed';
+}
+
+/**
+ * Ask for the 3D photo of a delivered job. Pass `brandId` to refuse jobs of
+ * other brands. Free: the job's credits do not change.
+ */
+export async function askForThreeD(
+  jobId: string,
+  brandId: string | null,
+): Promise<{ error?: string; ok?: string }> {
+  const detail = await loadJob(jobId, brandId);
+  if (!detail) return { error: 'Job not found.' };
+  const r = await requestExtra(await pipelineDeps(), jobId, 'parallax');
+  if (r.ok) return { ok: 'Making the 3D photo. It takes about a minute: this page updates by itself.' };
+  if (r.message.includes('already has')) return { error: 'This job already has a 3D photo.' };
+  if (r.message.includes('not delivered'))
+    return { error: 'The 3D photo can be made once the job is finished.' };
+  services().log.warn('3D photo request refused', { jobId, reason: r.message });
+  return { error: 'The 3D photo cannot be made for this job.' };
 }

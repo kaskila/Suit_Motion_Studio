@@ -7,8 +7,10 @@ export * from './qa';
 export {
   advanceJob,
   handleKieCallback,
+  requestExtra,
   resolveReview,
   sweep,
+  type ExtraResult,
   type ReviewDecision,
   type ReviewResult,
 } from './runner';

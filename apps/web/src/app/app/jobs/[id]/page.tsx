@@ -1,9 +1,10 @@
 import { notFound } from 'next/navigation';
 import { AutoRefresh, RefreshButton } from '@/components/client-bits';
 import { when } from '@/components/format';
-import { Captions, Outputs, StepProgress } from '@/components/job-parts';
+import { Captions, Outputs, StepProgress, ThreeDPhoto } from '@/components/job-parts';
 import { Card, PageHeader, StatusBadge } from '@/components/ui';
-import { isActive, loadJob } from '@/server/jobs';
+import { makeStoreThreeD } from '@/server/actions/store';
+import { isActive, loadJob, threeDState } from '@/server/jobs';
 import { requireOwner } from '@/server/session';
 import { wakeWorker } from '@/server/wake';
 
@@ -18,12 +19,13 @@ export default async function StoreJobPage({ params }: { params: Promise<{ id: s
   // A job in review is still being worked on, from the store's side.
   const inReview = job.status === 'needs_review';
   const status = inReview ? 'running' : job.status;
-  // Backup for a lost wake call: an unfinished job starts when someone looks at it.
-  if (isActive(job)) wakeWorker();
+  const threeD = threeDState(detail);
+  // Backup for a lost wake call: unfinished work starts when someone looks at it.
+  if (isActive(job) || threeD === 'making') wakeWorker();
 
   return (
     <>
-      {isActive(job) && <AutoRefresh />}
+      {(isActive(job) || threeD === 'making') && <AutoRefresh />}
       {/* Review can take hours: check now and then, and stop after 10 minutes. */}
       {inReview && <AutoRefresh everySeconds={60} stopAfterSeconds={600} />}
       <PageHeader
@@ -64,6 +66,7 @@ export default async function StoreJobPage({ params }: { params: Promise<{ id: s
               </p>
             )}
           </Card>
+          <ThreeDPhoto state={threeD} action={makeStoreThreeD.bind(null, job.id)} />
           {job.status === 'delivered' && <Captions captions={detail.captions} />}
         </div>
       </div>

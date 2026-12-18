@@ -37,8 +37,9 @@ export const STEP_LEASE_SECONDS = {
 } as const;
 
 /**
- * The free 3D-photo loop on photo jobs (docs/decisions/0034). Values come from
- * the prototype the owner approved on 2026-12-17.
+ * The free 3D-photo loop, made when the store asks for it (docs/decisions/0034,
+ * 0036). Values come from the prototype the owner approved on 2026-12-17, with
+ * the face fixes of 2026-12-18.
  */
 export const PARALLAX = {
   /** Depth Anything V2 Small, Apache-2.0 (the larger sizes are non-commercial). */
@@ -50,13 +51,20 @@ export const PARALLAX = {
   amplitude: 0.052,
   /** Vertical movement as a share of the horizontal movement. */
   vertical: 0.35,
-  /** The frame is zoomed in this much so moved edges never show, plus a slow 1.5% "breath". */
+  /**
+   * The frame is zoomed in this much so moved edges never show. It stays
+   * still: a slow "breath" zoom moved the face in every frame, which shimmered
+   * in the GIF (0036).
+   */
   zoom: 1.05,
-  breath: 0.015,
   /** Images wider than this are scaled down first, to keep rendering fast. */
   maxWidth: 1080,
-  /** 320 px at 15 fps keeps a smooth 6 s GIF near 6.5 MB (360 px: 8.3 MB). */
-  gif: { width: 320, fps: 15 },
+  /**
+   * 480 px at 15 fps, about 6.5 MB for 6 s: with the still face, colours from
+   * the whole frame and ordered dithering, that is the size the old 320 px GIF
+   * had (0036).
+   */
+  gif: { width: 480, fps: 15 },
 } as const;
 
 /** How long a step left in `submitting` waits for a matching callback before review (docs/decisions/0005). */

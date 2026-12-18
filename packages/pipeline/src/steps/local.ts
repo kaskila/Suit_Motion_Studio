@@ -18,7 +18,6 @@ import {
 import { imageJudgeDefectsOnly } from '@sms/prompts';
 import { isProviderError } from '@sms/providers';
 import { finishCaptions } from '../captions';
-import { flowFor } from '../flow';
 import {
   StepError,
   assetById,
@@ -174,7 +173,9 @@ async function bestImage(ctx: StepContext, fallbackId: string): Promise<string> 
 /**
  * The free 3D-photo loop of the approved model photo (docs/decisions/0034).
  * The model is never moved, only the background, so no new quality check is
- * needed. It is an extra: if it cannot be made, the job carries on without it.
+ * needed. It is made after delivery, when someone asks (docs/decisions/0036),
+ * so its files are final at once. If it cannot be made, the step still
+ * succeeds with `skipped`, and it can be asked for again.
  */
 export const parallax: LocalStep = async (ctx) => {
   const { files, db, log } = ctx.deps;
@@ -194,7 +195,13 @@ export const parallax: LocalStep = async (ctx) => {
   const gifKey = storageKey(ctx.job, `parallax_gif-${n}`, 'gif');
   const storedVideo = await files.put(videoKey, loop.video, 'video/mp4');
   const storedGif = await files.put(gifKey, loop.gif, 'image/gif');
-  const common = { brandId: ctx.job.brandId, jobId: ctx.job.id, jobStepId: ctx.step.id };
+  // Jobs that ran this step before delivery (before 0036) have it marked final by `deliver`.
+  const common = {
+    brandId: ctx.job.brandId,
+    jobId: ctx.job.id,
+    jobStepId: ctx.step.id,
+    isFinal: ctx.job.status === 'delivered',
+  };
   const videoAsset = await upsertAsset(db, {
     ...common,
     kind: 'parallax_video',
@@ -220,9 +227,12 @@ export const parallax: LocalStep = async (ctx) => {
   };
 };
 
-/** The parallax step's assets, or nulls when the job has none (skipped, or started before it existed). */
+/**
+ * The parallax step's assets at delivery, or nulls when the job has none. Only
+ * jobs that were already past `image_qa` when the 3D photo became an extra
+ * (docs/decisions/0036) have one at this point.
+ */
 async function parallaxAssets(ctx: StepContext): Promise<{ video: Asset | null; gif: Asset | null }> {
-  if (!flowFor(ctx.job).includes('parallax')) return { video: null, gif: null };
   let out;
   try {
     out = await outputOf(ctx, 'parallax');
@@ -273,7 +283,13 @@ export const merge: LocalStep = async (ctx) => {
   const thumbKey = storageKey(ctx.job, `thumbnail-${n}`, 'jpg');
   const storedVideo = await files.put(videoKey, finalVideo, 'video/mp4');
   const storedThumb = await files.put(thumbKey, thumb, 'image/jpeg');
-  const common = { brandId: ctx.job.brandId, jobId: ctx.job.id, jobStepId: ctx.step.id };
+  // Jobs that ran this step before delivery (before 0036) have it marked final by `deliver`.
+  const common = {
+    brandId: ctx.job.brandId,
+    jobId: ctx.job.id,
+    jobStepId: ctx.step.id,
+    isFinal: ctx.job.status === 'delivered',
+  };
   const videoAsset = await upsertAsset(db, {
     ...common,
     kind: 'final_video',
@@ -313,7 +329,13 @@ export const videoQa: LocalStep = async (ctx) => {
 
   const system = await usePrompt(ctx, 'image_judge');
   const srcUrl = await providerUrl(ctx, src);
-  const common = { brandId: ctx.job.brandId, jobId: ctx.job.id, jobStepId: ctx.step.id };
+  // Jobs that ran this step before delivery (before 0036) have it marked final by `deliver`.
+  const common = {
+    brandId: ctx.job.brandId,
+    jobId: ctx.job.id,
+    jobStepId: ctx.step.id,
+    isFinal: ctx.job.status === 'delivered',
+  };
 
   const results = [];
   for (const [i, frame] of frames.entries()) {

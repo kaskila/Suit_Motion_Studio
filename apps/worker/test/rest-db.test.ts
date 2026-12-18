@@ -85,7 +85,7 @@ describe('resting worker on the real queue', () => {
     }
   });
 
-  it('counts a queued or running job as work, and not one in review', async () => {
+  it('counts a queued or running job and a waiting 3D photo as work, and not a job in review', async () => {
     const before = await countUnfinishedJobs(db.db);
     const [brand] = await db.db
       .insert(schema.brand)
@@ -102,6 +102,14 @@ describe('resting worker on the real queue', () => {
     expect(await countUnfinishedJobs(db.db)).toBe(before);
     await db.db.insert(schema.job).values({ ...base, status: 'queued' });
     expect(await countUnfinishedJobs(db.db)).toBe(before + 1);
+    // A 3D photo asked for on a delivered job is work too (docs/decisions/0036).
+    const [done] = await db.db
+      .insert(schema.job)
+      .values({ ...base, status: 'delivered' })
+      .returning();
+    expect(await countUnfinishedJobs(db.db)).toBe(before + 1);
+    await db.db.insert(schema.jobStep).values({ jobId: done!.id, kind: 'parallax' });
+    expect(await countUnfinishedJobs(db.db)).toBe(before + 2);
 
     const fake = { queue: { pendingAdvanceCount: async () => 0 } } as unknown as Worker;
     expect(await workerHasWork(fake, () => countUnfinishedJobs(db.db))).toBe(true);

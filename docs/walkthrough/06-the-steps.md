@@ -4,7 +4,7 @@ The steps a job runs come from `flowFor` in `packages/pipeline/src/flow.ts`:
 
 | Job | Steps |
 | --- | --- |
-| Photo | analyze → image → image_qa → parallax → captions → deliver |
+| Photo | analyze → image → image_qa → captions → deliver |
 | Video | analyze → image → image_qa → video_1 → extend → merge → video_qa → captions → deliver |
 | Video from a ready image (`--direct`) | analyze → image_qa → video_1 → extend → merge → video_qa → captions → deliver |
 
@@ -38,16 +38,18 @@ Code: `packages/pipeline/src/steps/local.ts` (steps run in the worker) and `step
   Pass: score ≥ 80 **and** colour ≥ 7 ([0010](../decisions/0010-qa-score-in-code.md)). For a `--direct` job (the store sent a ready model photo) only defects are checked.
 - **Fails:** a new image, up to 3 in total; then review.
 
-## 3b. parallax (photo jobs only)
+## Extra: parallax, the 3D photo (on request, after delivery)
+
+- **When:** only when the store or the admin presses **Make a 3D photo** on a delivered job, photo or video ([0036](../decisions/0036-3d-photo-on-request.md)). The job stays delivered; no credits, no new email or Telegram message.
 
 - **Uses:** Depth Anything V2 Small, an open depth model (Apache-2.0), run on the worker's CPU in a short-lived child process (`apps/worker/src/parallax-depth.mjs`). Then `sharp` for the layers, the worker itself for the frames, and ffmpeg to encode them (`apps/worker/src/parallax.ts`).
 - **Does:** turns the approved model photo into a free 6-second "3D photo" loop ([0034](../decisions/0034-parallax-3d-photo.md)):
   1. The depth model marks what is near and what is far.
   2. The model, and anything as near, becomes a still foreground. The background behind it is filled in from its surroundings.
-  3. The worker computes each frame itself, moving only the background, more the farther away it is, on a small loop that ends where it starts. The whole frame zooms very slowly. Lookups are bilinear, so movement is in fractions of a pixel and looks smooth. ffmpeg only encodes the frames.
-  4. The output is an MP4 (full size) and a 320 px GIF.
+  3. The worker computes each frame itself, moving only the background, more the farther away it is, on a small loop that ends where it starts. The whole frame is zoomed in 5%, always by the same amount, so the face is identical in every frame. Lookups are bilinear, so movement is in fractions of a pixel and looks smooth. ffmpeg only encodes the frames.
+  4. The output is an MP4 (full size) and a 480 px GIF whose colours come from the whole frame, with ordered dithering so skin stays smooth.
 - **Fidelity:** the model's pixels never move, so no new quality check is needed.
-- **Fails:** never fails the job. The step is marked skipped with the reason, and the job delivers without the loop.
+- **Fails:** never changes the job. The step is marked skipped with the reason, and the button comes back to try again.
 
 ## 4. video_1
 

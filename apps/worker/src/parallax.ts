@@ -8,13 +8,19 @@
  *    background, which is usually out of focus anyway.
  * 3. Motion: each frame is computed here with sub-pixel (bilinear) sampling:
  *    only the background moves, more the farther away it is, on a small
- *    ellipse that ends where it starts, and the whole frame zooms slowly. The
- *    foreground is laid on top unchanged, so the suit stays exactly as image
- *    QA approved it. ffmpeg only encodes the frames.
+ *    ellipse that ends where it starts. The whole frame is zoomed in a little,
+ *    always by the same amount. The foreground is laid on top unchanged, so the
+ *    suit and the face stay exactly as image QA approved them and are the same
+ *    in every frame. ffmpeg only encodes the frames.
  *
  * The first version moved pixels with ffmpeg's displace filter, which works in
  * whole pixels; at the slower speed the owner asked for, that showed as
  * stepping. Rendering it at double size fixed the stepping but took 280 s.
+ *
+ * The GIF used to blur the face (docs/decisions/0036): it was 320 px wide, its
+ * 256 colours were chosen from the moving background only, and a slow zoom
+ * moved the face in every frame. Now the face is still, the palette comes from
+ * the whole frame, and ordered dithering keeps skin smooth.
  */
 import { execFile, spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises';
@@ -350,8 +356,10 @@ function gifArgs(mp4: string, gif: string): string[] {
     mp4,
     '-filter_complex',
     `fps=${fps},scale=${width}:-1:flags=lanczos,split[a][b];` +
-      // Palette from what changes; only the changed rectangle is stored per frame.
-      `[a]palettegen=stats_mode=diff[p];[b][p]paletteuse=dither=sierra2_4a:diff_mode=rectangle`,
+      // Palette from the whole frame, so the still face gets its share of the
+      // 256 colours; a fixed (Bayer) dither pattern, so skin is not speckled;
+      // only the changed rectangle is stored per frame.
+      `[a]palettegen=stats_mode=full[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle`,
     gif,
   ];
 }
@@ -359,7 +367,7 @@ function gifArgs(mp4: string, gif: string): string[] {
 /**
  * One frame of the loop at time `t`, written into `out` (RGB).
  *
- * Each output pixel looks up where it came from: first through the slow zoom
+ * Each output pixel looks up where it came from: first through the fixed zoom
  * (about the centre), then, for the background only, through the depth shift.
  * Both lookups are bilinear, so movement happens in fractions of a pixel.
  * The foreground is sampled without any shift and blended over by its alpha.
@@ -373,12 +381,11 @@ export function renderFrame(
   t: number,
   out: Buffer,
 ): void {
-  const { seconds, vertical, zoom, breath } = PARALLAX;
+  const { seconds, vertical, zoom } = PARALLAX;
   const phase = (2 * Math.PI * t) / seconds;
   const sx = (amp * Math.sin(phase)) / 255;
   const sy = (amp * vertical * Math.cos(phase)) / 255;
-  const z = zoom + (breath * (1 - Math.cos(phase))) / 2;
-  const inv = 1 / z;
+  const inv = 1 / zoom;
   const cx = (W - 1) / 2;
   const cy = (H - 1) / 2;
   const { fg, bg, bgDepth } = layers;

@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionState } from '@/components/action-state';
-import { startJobFromForm } from '../jobs';
+import { askForThreeD, startJobFromForm } from '../jobs';
 import { requireOwner } from '../session';
 
 export async function startStoreJob(_state: ActionState, form: FormData): Promise<ActionState> {
@@ -12,6 +12,14 @@ export async function startStoreJob(_state: ActionState, form: FormData): Promis
   const result = await startJobFromForm(form, brandId, user.id, false);
   if ('error' in result) return { error: result.error };
   redirect(`/app/jobs/${result.jobId}`);
+}
+
+/** The store asks for the 3D photo of one of its delivered jobs (docs/decisions/0036). */
+export async function makeStoreThreeD(jobId: string): Promise<ActionState> {
+  const { brandId } = await requireOwner();
+  const result = await askForThreeD(jobId, brandId);
+  if (result.ok) revalidatePath(`/app/jobs/${jobId}`);
+  return result;
 }
 
 const Profile = z.object({

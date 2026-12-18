@@ -120,7 +120,7 @@ The worker can run on the laptop rather than on Railway, for example to keep the
    ```
    pnpm.cmd db:migrate:production
    ```
-3. Download the depth model for the 3D-photo loop once (about 100 MB, kept in `.data/models`). Without this, the first photo job downloads it:
+3. Download the depth model for the 3D-photo loop once (about 100 MB, kept in `.data/models`). Without this, the first 3D photo someone asks for downloads it:
 
    ```
    pnpm.cmd --filter @sms/worker prefetch-models

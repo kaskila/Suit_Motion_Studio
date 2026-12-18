@@ -1,6 +1,6 @@
 # 0034 · A free 3D-photo loop on every photo job
 
-- **Status:** Implemented
+- **Status:** Implemented; changed by [0036](0036-3d-photo-on-request.md): the loop is now made only on request, after delivery, and the GIF was fixed for faces
 - **Date:** 2026-12-17
 - **Phase:** 1 (pipeline), 3–4 (pages)
 

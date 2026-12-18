@@ -4,6 +4,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { ProviderError } from '@sms/providers';
+import { requestExtra } from '../src/runner';
 import { chunked, isTelegramChatId, sendJobToTelegram } from '../src/telegram';
 import { makeBrand, makeWorld, photoJob, startJob, summary, useDb, videoJob } from './harness';
 
@@ -21,17 +22,17 @@ describe('Telegram delivery', () => {
     expect(deliver.output!.telegram).toBe('not_requested');
   });
 
-  it('sends the photo, its 3D loop (not the GIF), then the five captions, to the chosen chat', async () => {
+  it('sends the photo, then the five captions, to the chosen chat', async () => {
     const w = makeWorld(db);
     const { brand } = await makeBrand(db);
     const job = await startJob(w.deps, photoJob(brand.id, { options: { telegramChatId: CHAT } }));
     await w.run();
 
-    expect(w.messenger.sent.map((m) => m.kind)).toEqual(['photo', 'video', 'text']);
+    // The 3D photo is made later, on request, and is not sent (docs/decisions/0036).
+    expect(w.messenger.sent.map((m) => m.kind)).toEqual(['photo', 'text']);
     expect(w.messenger.sent.every((m) => m.chatId === CHAT)).toBe(true);
     expect(w.messenger.sent[0]!.file).toBe('generated_image-1.png');
-    expect(w.messenger.sent[1]!.file).toBe('parallax_video-1.mp4');
-    const text = w.messenger.sent[2]!.text!;
+    const text = w.messenger.sent[1]!.text!;
     for (const label of ['Facebook:', 'Instagram:', 'TikTok:', 'LinkedIn:', 'YouTube Shorts:']) {
       expect(text).toContain(label);
     }
@@ -63,16 +64,19 @@ describe('Telegram delivery', () => {
     expect(w.mailer.sent).toHaveLength(1);
   });
 
-  it('can send a finished job again by hand, and refuses a bad chat ID', async () => {
+  it('can send a finished job again by hand, with its 3D photo (not the GIF), and refuses a bad chat ID', async () => {
     const w = makeWorld(db);
     const { brand } = await makeBrand(db);
     const job = await startJob(w.deps, photoJob(brand.id));
+    await w.run();
+    await requestExtra(w.deps, job.id, 'parallax');
     await w.run();
     expect(await sendJobToTelegram(w.deps, job.id, CHAT)).toEqual({
       photos: 1,
       videos: 1,
       captionMessages: 1,
     });
+    expect(w.messenger.sent.find((m) => m.kind === 'video')!.file).toBe('parallax_video-1.mp4');
     await expect(sendJobToTelegram(w.deps, job.id, '@mystore')).rejects.toThrow(/not a Telegram chat ID/);
   });
 });

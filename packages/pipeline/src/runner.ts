@@ -10,6 +10,9 @@
  *   submitted again (docs/decisions/0005).
  *
  * The queue calls advanceJob; so do KIE callbacks and the sweeper.
+ *
+ * A delivered job can still have extras to make, such as the 3D photo
+ * (docs/decisions/0036): advanceJob runs those and nothing else.
  */
 import { randomBytes } from 'node:crypto';
 import {
@@ -20,10 +23,12 @@ import {
   SWEEP_STALE_SECONDS,
 } from '@sms/config';
 import {
+  EXTRA_STEP_KINDS,
   TERMINAL_JOB_STATUSES,
   addStepCost,
   brandOwnerEmails,
   casStep,
+  findStaleExtraJobs,
   findStaleJobs,
   findStepByCallbackToken,
   finishStep,
@@ -32,6 +37,7 @@ import {
   latestStep,
   listSteps,
   mergeStepInput,
+  requestExtraStep,
   transitionJob,
   updateStep,
   type Job,
@@ -60,6 +66,7 @@ const secondsBetween = (later: Date, earlier: Date) => (later.getTime() - earlie
 export async function advanceJob(deps: PipelineDeps, jobId: string): Promise<void> {
   const job = await getJob(deps.db, jobId);
   if (!job) return deps.log.warn('advance: job not found', { jobId });
+  if (job.status === 'delivered') return advanceExtras(deps, job);
   if (TERMINAL_JOB_STATUSES.includes(job.status) || job.status === 'needs_review') return;
 
   if (!job.currentStep) {
@@ -126,9 +133,51 @@ export async function handleKieCallback(
 /** Send jobs that have not moved for a while back to the queue. Run every minute. */
 export async function sweep(deps: PipelineDeps): Promise<string[]> {
   const olderThan = new Date(deps.clock.now().getTime() - SWEEP_STALE_SECONDS * 1000);
-  const ids = await findStaleJobs(deps.db, olderThan);
+  const ids = [
+    ...(await findStaleJobs(deps.db, olderThan)),
+    ...(await findStaleExtraJobs(deps.db, olderThan)),
+  ];
   for (const id of ids) await deps.queue.advance(id);
   return ids;
+}
+
+// ---------------------------------------------------------------- extras after delivery
+
+export type ExtraResult = { ok: true; message: string } | { ok: false; message: string };
+
+/**
+ * Ask for an extra on a delivered job: today only the 3D photo
+ * (docs/decisions/0036). It is free: the job's status and credits do not
+ * change, and nothing is sent again by email or Telegram. The caller checks
+ * that the person may see the job.
+ */
+export async function requestExtra(deps: PipelineDeps, jobId: string, kind: StepKind): Promise<ExtraResult> {
+  if (!EXTRA_STEP_KINDS.includes(kind)) return { ok: false, message: `${kind} is not an extra` };
+  const job = await getJob(deps.db, jobId);
+  if (!job) return { ok: false, message: 'job not found' };
+  if (job.status !== 'delivered') return { ok: false, message: 'the job is not delivered yet' };
+  const qa = await latestStep(deps.db, job.id, 'image_qa');
+  if (!qa?.output || typeof qa.output.approvedAssetId !== 'string') {
+    return { ok: false, message: 'this job has no approved model photo' };
+  }
+  const last = await latestStep(deps.db, job.id, kind);
+  if (last?.status === 'succeeded' && last.output && !last.output.skipped) {
+    return { ok: false, message: 'this job already has a 3D photo' };
+  }
+  const r = await requestExtraStep(deps.db, job.id, kind);
+  if (!('step' in r)) return { ok: false, message: 'the job is not delivered yet' };
+  // Queued again even when one was already waiting: a lost queue message is then replaced.
+  await deps.queue.advance(job.id);
+  return { ok: true, message: r.created ? 'making the 3D photo' : 'the 3D photo is already being made' };
+}
+
+/** Run the extras of a delivered job that are waiting, or check on one that is running. */
+async function advanceExtras(deps: PipelineDeps, job: Job): Promise<void> {
+  for (const kind of EXTRA_STEP_KINDS) {
+    const step = await latestStep(deps.db, job.id, kind);
+    if (step?.status === 'pending') return runLocal(deps, job, step);
+    if (step?.status === 'running') return checkLease(deps, job, step);
+  }
 }
 
 // ---------------------------------------------------------------- review decisions

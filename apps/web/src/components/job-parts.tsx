@@ -1,8 +1,10 @@
 import { CREDIT_COST } from '@sms/config';
 import type { Asset, JobStep, QaResult } from '@sms/db';
 import { flowFor } from '@sms/pipeline';
-import type { JobDetail } from '@/server/jobs';
-import { CopyButton } from './client-bits';
+import type { JobDetail, ThreeDState } from '@/server/jobs';
+import { ActionForm } from './action-form';
+import type { ActionState } from './action-state';
+import { CopyButton, RefreshButton } from './client-bits';
 import { PLATFORM_LABEL, STEP_LABEL, SUIT_TYPES, seconds, usd } from './format';
 import { Card, Field, StatusBadge, inputClass } from './ui';
 
@@ -229,6 +231,41 @@ export function Outputs({ detail, showAll }: { detail: JobDetail; showAll?: bool
         </figure>
       ))}
     </div>
+  );
+}
+
+/**
+ * The 3D photo of a delivered job, made when asked for (docs/decisions/0036).
+ * Once made it shows with the other results, so this card is not needed then.
+ */
+export function ThreeDPhoto({
+  state,
+  action,
+}: {
+  state: ThreeDState;
+  action: (state: ActionState, form: FormData) => Promise<ActionState>;
+}) {
+  if (state === 'ready' || state === 'unavailable') return null;
+  return (
+    <Card title="3D photo">
+      {state === 'making' ? (
+        <p className="text-sm text-stone-600">
+          <span className="mr-2 inline-block h-2.5 w-2.5 animate-pulse rounded-full bg-sky-500" />
+          Making the 3D photo. It takes about a minute: this page updates by itself. <RefreshButton />
+        </p>
+      ) : (
+        <ActionForm action={action} submitLabel="Make a 3D photo" pendingLabel="Starting…">
+          <p className="text-sm text-stone-600">
+            A 6-second loop of the model photo: the model stays still while the background drifts behind, for
+            a 3D look. You get an MP4 for social media and a GIF for websites and email. Free, and it takes
+            about a minute.
+          </p>
+          {state === 'failed' && (
+            <p className="text-sm text-amber-800">The last try did not work. You can try again.</p>
+          )}
+        </ActionForm>
+      )}
+    </Card>
   );
 }
 

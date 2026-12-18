@@ -68,14 +68,16 @@ describe('flow', () => {
       'analyze',
       'image',
       'image_qa',
-      'parallax',
       'captions',
       'deliver',
     ]);
     expect(flowFor({ type: 'video', directImage: false })).toHaveLength(9);
     expect(flowFor({ type: 'video', directImage: true })).not.toContain('image');
-    expect(nextKind({ type: 'photo', directImage: false }, 'image_qa')).toBe('parallax');
+    expect(nextKind({ type: 'photo', directImage: false }, 'image_qa')).toBe('captions');
+    // The 3D photo is an extra after delivery (docs/decisions/0036), in no flow.
     expect(flowFor({ type: 'video', directImage: false })).not.toContain('parallax');
+    // A photo job that was on the old parallax step when this changed carries on.
+    expect(nextKind({ type: 'photo', directImage: false }, 'parallax')).toBe('captions');
     expect(nextKind({ type: 'video', directImage: false }, 'deliver')).toBeNull();
   });
 });

@@ -106,8 +106,9 @@ describe.skipIf(!hasFfmpeg())('DepthParallax with real ffmpeg', () => {
     expect(Buffer.from(loop.gif.subarray(0, 4)).toString('latin1')).toBe('GIF8');
     expect(loop.details).toMatchObject({ width: W, height: H, seconds: PARALLAX.seconds });
 
-    // A quarter and three quarters into the loop, the zoom is the same and the
-    // background shifts are opposite: the box must match, the background must not.
+    // The zoom never changes, so the box (the "model") must match in any two
+    // frames. A quarter and three quarters into the loop the background shifts
+    // are opposite, so the background must not.
     const quarter = Math.round((PARALLAX.fps * PARALLAX.seconds) / 4);
     const frames = execFileSync(
       'ffmpeg',

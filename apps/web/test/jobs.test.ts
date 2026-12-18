@@ -10,7 +10,7 @@ process.env.BETTER_AUTH_SECRET = 'test-secret-that-is-long-enough-1234567890';
 process.env.FAKE_PROVIDERS = '1';
 
 const { services } = await import('../src/server/services');
-const { loadJob, startJobFromForm } = await import('../src/server/jobs');
+const { askForThreeD, loadJob, startJobFromForm, threeDState } = await import('../src/server/jobs');
 const { newUploadKey } = await import('../src/server/uploads');
 
 const handle = createDb(inject('databaseUrl'), { maxConnections: 2 });
@@ -174,5 +174,36 @@ describe('reading a job', () => {
     // The admin view (no brand) sees it, with its source photo.
     expect((await loadJob(jobId, null))?.assets.map((x) => x.kind)).toEqual(['source_photo']);
     expect(await loadJob('not-a-uuid', null)).toBeNull();
+  });
+});
+
+describe('the 3D photo button (docs/decisions/0036)', () => {
+  type Detail = Parameters<typeof threeDState>[0];
+  const detail = (status: string, steps: string[], loop = false) =>
+    ({
+      job: { status },
+      steps: steps.map((st) => ({ kind: 'parallax', status: st })),
+      assets: loop ? [{ kind: 'parallax_video', isFinal: true }] : [],
+    }) as unknown as Detail;
+
+  it('shows the button, the progress or nothing', () => {
+    expect(threeDState(detail('running', []))).toBe('unavailable');
+    expect(threeDState(detail('delivered', []))).toBe('none');
+    expect(threeDState(detail('delivered', ['pending']))).toBe('making');
+    expect(threeDState(detail('delivered', ['succeeded', 'running']))).toBe('making');
+    // A try that was skipped (it could not be made) has no loop: the button comes back.
+    expect(threeDState(detail('delivered', ['succeeded']))).toBe('failed');
+    expect(threeDState(detail('delivered', ['succeeded'], true))).toBe('ready');
+  });
+
+  it("refuses another store's job and a job that is not finished", async () => {
+    const a = await storeWithCredits(5);
+    const b = await storeWithCredits(5);
+    const result = await startJobFromForm(form({ ...VIDEO, type: 'photo' }), a.brandId, a.userId, false);
+    const jobId = (result as { jobId: string }).jobId;
+    expect(await askForThreeD(jobId, b.brandId)).toEqual({ error: 'Job not found.' });
+    expect(await askForThreeD(jobId, a.brandId)).toEqual({
+      error: 'The 3D photo can be made once the job is finished.',
+    });
   });
 });

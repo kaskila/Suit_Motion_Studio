@@ -1,7 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { forBrand, listJobAssets, listQaResults, verifyLedger } from '@sms/db';
+import { SWEEP_STALE_SECONDS } from '@sms/config';
+import {
+  countUnfinishedJobs,
+  forBrand,
+  listJobAssets,
+  listQaResults,
+  requestExtraStep,
+  verifyLedger,
+} from '@sms/db';
 import { ProviderError } from '@sms/providers';
 import { FAILING_JUDGE, FAKE_CAPTIONS, PASSING_JUDGE } from '../src/fakes';
+import { advanceJob, requestExtra, sweep } from '../src/runner';
 import { makeBrand, makeWorld, photoJob, startJob, summary, useDb, videoJob } from './harness';
 
 const db = useDb();
@@ -19,7 +28,7 @@ const VIDEO_TRAIL = [
 ];
 
 describe('happy paths', () => {
-  it('a photo job is delivered with a photo, its 3D loop, five labelled captions and settled credits', async () => {
+  it('a photo job is delivered with a photo, five labelled captions and settled credits, and no 3D loop', async () => {
     const w = makeWorld(db);
     const { brand, ownerEmail } = await makeBrand(db, 5);
     const job = await startJob(w.deps, photoJob(brand.id));
@@ -31,7 +40,6 @@ describe('happy paths', () => {
       'analyze#1:succeeded',
       'image#1:succeeded',
       'image_qa#1:succeeded',
-      'parallax#1:succeeded',
       'captions#1:succeeded',
       'deliver#1:succeeded',
     ]);
@@ -44,12 +52,11 @@ describe('happy paths', () => {
     expect(captions.find((c) => c.platform === 'linkedin')!.text).toContain('Visual created with AI.');
 
     const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal);
-    expect(finals.map((a) => a.kind).sort()).toEqual(['generated_image', 'parallax_gif', 'parallax_video']);
+    expect(finals.map((a) => a.kind)).toEqual(['generated_image']);
     for (const f of finals) expect(w.files.files.has(f.storageKey)).toBe(true);
-    // The loop is made from the approved image, and costs nothing.
-    expect(w.parallax.made).toHaveLength(1);
-    expect(s.steps.find((x) => x.kind === 'parallax')!.costUsdMicros).toBe(0);
-    expect(w.mailer.sent[0]!.text).toContain('3D photo loop: ');
+    // The 3D photo is only made when someone asks for it (docs/decisions/0036).
+    expect(w.parallax.made).toHaveLength(0);
+    expect(w.mailer.sent[0]!.text).not.toContain('3D photo loop');
 
     expect(w.kie.submitCount()).toBe(1);
     expect(w.mailer.sent).toHaveLength(1);
@@ -117,33 +124,6 @@ describe('happy paths', () => {
     const s = await summary(db, job.id);
     expect(s.job.status).toBe('failed');
     expect(await verifyLedger(db)).toEqual([]);
-  });
-
-  it('a photo job is still delivered when the 3D loop cannot be made', async () => {
-    const w = makeWorld(db);
-    const { brand } = await makeBrand(db, 5);
-    w.parallax.fail = new Error('depth model missing');
-    const job = await startJob(w.deps, photoJob(brand.id));
-    await w.run();
-
-    const s = await summary(db, job.id);
-    expect(s.job.status).toBe('delivered');
-    expect(s.job.needsReview).toBe(false);
-    const step = s.steps.find((x) => x.kind === 'parallax')!;
-    expect(step.status).toBe('succeeded');
-    expect(step.output).toMatchObject({ skipped: true, error: 'depth model missing' });
-    const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal);
-    expect(finals.map((a) => a.kind)).toEqual(['generated_image']);
-    expect(w.mailer.sent[0]!.text).not.toContain('3D photo loop');
-  });
-
-  it('a video job has no 3D loop', async () => {
-    const w = makeWorld(db);
-    const { brand } = await makeBrand(db, 5);
-    const job = await startJob(w.deps, videoJob(brand.id));
-    await w.run();
-    expect((await summary(db, job.id)).steps.map((x) => x.kind)).not.toContain('parallax');
-    expect(w.parallax.made).toHaveLength(0);
   });
 
   it('a direct-image video job uses the store photo as the first frame and checks only defects', async () => {
@@ -346,5 +326,127 @@ describe('provider failures', () => {
     expect(s.job.status).toBe('delivered');
     expect(s.trail).toContain('captions#1:failed');
     expect(s.trail).toContain('captions#2:succeeded');
+  });
+});
+
+describe('the 3D photo, made after delivery when asked for (docs/decisions/0036)', () => {
+  async function deliveredPhoto() {
+    const w = makeWorld(db);
+    const { brand } = await makeBrand(db, 5);
+    const job = await startJob(w.deps, photoJob(brand.id));
+    await w.run();
+    expect((await summary(db, job.id)).job.status).toBe('delivered');
+    return { w, brand, job };
+  }
+
+  it('is made from the approved photo, final at once, free, and sent nowhere', async () => {
+    const { w, brand, job } = await deliveredPhoto();
+    const before = await summary(db, job.id);
+
+    expect(await requestExtra(w.deps, job.id, 'parallax')).toEqual({
+      ok: true,
+      message: 'making the 3D photo',
+    });
+    await w.run();
+
+    const s = await summary(db, job.id);
+    expect(s.job.status).toBe('delivered');
+    expect(s.job.finishedAt).toEqual(before.job.finishedAt);
+    expect(s.trail.at(-1)).toBe('parallax#1:succeeded');
+    expect(s.steps.find((x) => x.kind === 'parallax')!.costUsdMicros).toBe(0);
+    expect(s.ledger).toEqual(['hold', 'settle']);
+    expect(await forBrand(db, brand.id).credits.balance()).toBe(4);
+
+    const approved = before.steps.find((x) => x.kind === 'image_qa')!.output!.approvedAssetId;
+    const image = (await listJobAssets(db, job.id)).find((a) => a.id === approved)!;
+    expect(w.parallax.made).toEqual([w.files.files.get(image.storageKey)!.body.byteLength]);
+
+    const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal);
+    expect(finals.map((a) => a.kind).sort()).toEqual(['generated_image', 'parallax_gif', 'parallax_video']);
+    // Delivered once: no second email or Telegram message for the extra.
+    expect(w.mailer.sent).toHaveLength(1);
+    expect(w.messenger.sent).toEqual([]);
+  });
+
+  it('is made once: asking again while it is waiting adds nothing, and afterwards is refused', async () => {
+    const { w, job } = await deliveredPhoto();
+    await requestExtra(w.deps, job.id, 'parallax');
+    expect(await requestExtra(w.deps, job.id, 'parallax')).toEqual({
+      ok: true,
+      message: 'the 3D photo is already being made',
+    });
+    await w.run();
+    expect(w.parallax.made).toHaveLength(1);
+    expect(await requestExtra(w.deps, job.id, 'parallax')).toEqual({
+      ok: false,
+      message: 'this job already has a 3D photo',
+    });
+    expect((await summary(db, job.id)).trail.filter((t) => t.startsWith('parallax'))).toEqual([
+      'parallax#1:succeeded',
+    ]);
+  });
+
+  it('can be asked for again when it could not be made', async () => {
+    const { w, job } = await deliveredPhoto();
+    w.parallax.fail = new Error('depth model missing');
+    await requestExtra(w.deps, job.id, 'parallax');
+    await w.run();
+    let s = await summary(db, job.id);
+    expect(s.job.status).toBe('delivered');
+    expect(s.steps.find((x) => x.kind === 'parallax')!.output).toMatchObject({
+      skipped: true,
+      error: 'depth model missing',
+    });
+    expect((await listJobAssets(db, job.id)).filter((a) => a.kind.startsWith('parallax'))).toEqual([]);
+
+    w.parallax.fail = null;
+    expect((await requestExtra(w.deps, job.id, 'parallax')).ok).toBe(true);
+    await w.run();
+    s = await summary(db, job.id);
+    expect(s.trail.filter((t) => t.startsWith('parallax'))).toEqual([
+      'parallax#1:succeeded',
+      'parallax#2:succeeded',
+    ]);
+    expect(
+      (await listJobAssets(db, job.id)).filter((a) => a.isFinal && a.kind === 'parallax_video'),
+    ).toHaveLength(1);
+  });
+
+  it('works for video jobs too, from their model photo', async () => {
+    const w = makeWorld(db);
+    const { brand } = await makeBrand(db, 10);
+    const job = await startJob(w.deps, videoJob(brand.id));
+    await w.run();
+    expect((await requestExtra(w.deps, job.id, 'parallax')).ok).toBe(true);
+    await w.run();
+    const finals = (await listJobAssets(db, job.id)).filter((a) => a.isFinal).map((a) => a.kind);
+    expect(finals).toContain('parallax_video');
+  });
+
+  it('is refused before delivery, and for steps that are not extras', async () => {
+    const w = makeWorld(db);
+    const { brand } = await makeBrand(db, 5);
+    w.llm.on('image_judge', () => FAILING_JUDGE);
+    const job = await startJob(w.deps, photoJob(brand.id));
+    await w.run();
+    expect((await summary(db, job.id)).job.status).toBe('needs_review');
+    expect(await requestExtra(w.deps, job.id, 'parallax')).toEqual({
+      ok: false,
+      message: 'the job is not delivered yet',
+    });
+    expect((await requestExtra(w.deps, job.id, 'image')).ok).toBe(false);
+    expect(w.parallax.made).toHaveLength(0);
+  });
+
+  it('is picked up again by the sweeper when its queue message is lost', async () => {
+    const { w, job } = await deliveredPhoto();
+    await requestExtraStep(db, job.id, 'parallax'); // added, but never queued
+    // The resting worker counts it as work, so it does not go to sleep on it.
+    expect(await countUnfinishedJobs(db)).toBeGreaterThan(0);
+    w.clock.advance(SWEEP_STALE_SECONDS + 1);
+    expect(await sweep(w.deps)).toContain(job.id);
+    // Other test files share this database: only this job is run here.
+    await w.queue.drain((id) => (id === job.id ? advanceJob(w.deps, id) : Promise.resolve()));
+    expect((await summary(db, job.id)).trail.at(-1)).toBe('parallax#1:succeeded');
   });
 });

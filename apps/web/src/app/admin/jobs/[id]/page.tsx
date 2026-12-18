@@ -4,10 +4,10 @@ import { flowFor } from '@sms/pipeline';
 import { ActionForm } from '@/components/action-form';
 import { AutoRefresh } from '@/components/client-bits';
 import { usd, when } from '@/components/format';
-import { Captions, Outputs, StepTable } from '@/components/job-parts';
+import { Captions, Outputs, StepTable, ThreeDPhoto } from '@/components/job-parts';
 import { Card, Field, PageHeader, StatusBadge, inputClass } from '@/components/ui';
-import { decideJob } from '@/server/actions/admin';
-import { isActive, loadJob } from '@/server/jobs';
+import { decideJob, makeAdminThreeD } from '@/server/actions/admin';
+import { isActive, loadJob, threeDState } from '@/server/jobs';
 import { requireAdmin } from '@/server/session';
 import { wakeWorker } from '@/server/wake';
 
@@ -34,12 +34,13 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
   const finished = job.status === 'delivered' || job.status === 'failed' || job.status === 'cancelled';
   const decide = decideJob.bind(null, job.id);
   const canApprove = job.needsReview && (job.currentStep === 'image_qa' || job.currentStep === 'video_qa');
-  // Backup for a lost wake call: an unfinished job starts when someone looks at it.
-  if (isActive(job)) wakeWorker();
+  const threeD = threeDState(detail);
+  // Backup for a lost wake call: unfinished work starts when someone looks at it.
+  if (isActive(job) || threeD === 'making') wakeWorker();
 
   return (
     <>
-      {isActive(job) && <AutoRefresh />}
+      {(isActive(job) || threeD === 'making') && <AutoRefresh />}
       <PageHeader
         title={`${job.type === 'video' ? 'Video' : 'Photo'} job for ${brand?.name ?? 'unknown store'}`}
         subtitle={
@@ -71,6 +72,7 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
           <Captions captions={detail.captions} />
         </div>
         <div className="space-y-6">
+          <ThreeDPhoto state={threeD} action={makeAdminThreeD.bind(null, job.id)} />
           {!finished && (
             <Card title="Decide">
               <div className="space-y-6">

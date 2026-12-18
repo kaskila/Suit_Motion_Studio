@@ -4,7 +4,7 @@
 
 | Type | Steps | Delivers |
 | --- | --- | --- |
-| `photo` | analyze → image → image QA → parallax → captions → deliver | Model photo + 3D-photo loop (MP4 and GIF, free) + 5 captions |
+| `photo` | analyze → image → image QA → captions → deliver | Model photo + 5 captions; a free 3D-photo loop (MP4 and GIF) on request after delivery |
 | `video` | analyze → image → image QA → video 1 → extend → merge → video QA → captions → deliver | Model photo + 16 s video + 5 captions |
 | `video` with **direct image** | analyze → image QA (store photo already shows a person) → video 1 → extend → merge → video QA → captions → deliver | 16 s video + 5 captions |
 
@@ -36,7 +36,7 @@ The current step is held in `Job.currentStep`, so status and step are separate f
 | `analyze` | Pull a structured `SuitSpec` from the source photo: colour, shade, pattern, fabric, lapel style and width, button count, single or double breasted, pockets, vents, fit, trouser cut | OpenAI vision | 2 retries |
 | `image` | Build the image prompt from a template + `SuitSpec` + job options (audience, scene). Generate the model photo from the source photo | KIE image-to-image | Callback, polling every 30 s as backup, 20 polls max |
 | `image_qa` | Judge the image against the source photo. On fail, go back to `image` with corrections | OpenAI vision | 3 images max per job |
-| `parallax` | Photo jobs only: a 6 s 3D-photo loop of the approved image. Depth model, then only the background moves; the model never does ([0034](decisions/0034-parallax-3d-photo.md)) | Depth Anything V2 Small, frames rendered on the worker, ffmpeg to encode | Never fails the job: if it cannot be made, it is skipped |
+| `parallax` | **Extra, not in any flow:** runs on a delivered job when the store or admin presses "Make a 3D photo" ([0036](decisions/0036-3d-photo-on-request.md)). A 6 s 3D-photo loop of the approved image. Depth model, then only the background moves; the model never does ([0034](decisions/0034-parallax-3d-photo.md)) | Depth Anything V2 Small, frames rendered on the worker, ffmpeg to encode | Never changes the job: if it cannot be made, it is skipped and can be asked for again |
 | `video_1` | Veo clip, seconds 0–8, from the approved image | KIE Veo | Callback, polling every 60 s as backup, 20 polls max |
 | `extend` | Veo extension, seconds 8–16, from the `video_1` task ID. **With Veo 3.1, KIE returns the whole 16 s video** (clip 1 again plus the new 8 s), so merge uses it alone ([0006](decisions/0006-kie-extend-returns-8s.md)) | KIE Veo extend | Same as `video_1` |
 | `merge` | Join the two clips, replace the audio with one music track, produce the final MP4 and a thumbnail | ffmpeg on the worker | 5 min timeout |

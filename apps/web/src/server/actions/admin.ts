@@ -8,7 +8,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import type { ActionState } from '@/components/action-state';
-import { startJobFromForm } from '../jobs';
+import { askForThreeD, startJobFromForm } from '../jobs';
 import { pipelineDeps } from '../services';
 import { requireAdmin } from '../session';
 
@@ -162,6 +162,18 @@ export async function startAdminJob(_state: ActionState, form: FormData): Promis
   if ('error' in result) return { error: result.error };
   await admin.audit('job.start_for_store', 'job', result.jobId, { brandId });
   redirect(`/admin/jobs/${result.jobId}`);
+}
+
+/** The admin asks for the 3D photo of a delivered job (docs/decisions/0036). */
+export async function makeAdminThreeD(jobId: string): Promise<ActionState> {
+  const { admin } = await requireAdmin();
+  if (!uuid.safeParse(jobId).success) return { error: 'Job not found.' };
+  const result = await askForThreeD(jobId, null);
+  if (result.ok) {
+    await admin.audit('job.make_3d', 'job', jobId, {});
+    revalidatePath(`/admin/jobs/${jobId}`);
+  }
+  return result;
 }
 
 export async function decideJob(jobId: string, _state: ActionState, form: FormData): Promise<ActionState> {

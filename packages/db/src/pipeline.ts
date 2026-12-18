@@ -287,13 +287,80 @@ export async function findStaleJobs(exec: Executor, olderThan: Date, limit = 100
   return rows.map((r) => r.id);
 }
 
-/** Jobs the worker still has to move: `queued` or `running` (not review, not finished). */
+/**
+ * Work the worker still has: jobs `queued` or `running` (not review, not
+ * finished), plus extras asked for on delivered jobs that are not made yet.
+ */
 export async function countUnfinishedJobs(exec: Executor): Promise<number> {
-  const [row] = await exec
+  const [jobs] = await exec
     .select({ n: sql<number>`count(*)::int` })
     .from(job)
     .where(inArray(job.status, ['queued', 'running']));
-  return row?.n ?? 0;
+  const [extras] = await exec
+    .select({ n: sql<number>`count(*)::int` })
+    .from(jobStep)
+    .innerJoin(job, eq(job.id, jobStep.jobId))
+    .where(
+      and(
+        eq(job.status, 'delivered'),
+        inArray(jobStep.kind, EXTRA_STEP_KINDS),
+        inArray(jobStep.status, ['pending', 'running']),
+      ),
+    );
+  return (jobs?.n ?? 0) + (extras?.n ?? 0);
+}
+
+// ---------------------------------------------------------------- extras on delivered jobs
+
+/**
+ * Steps that can be run on a job after it is delivered, when someone asks for
+ * them, without changing the job's status or credits (docs/decisions/0036).
+ */
+export const EXTRA_STEP_KINDS: StepKind[] = ['parallax'];
+
+export type ExtraRequest =
+  | { created: true; step: JobStep }
+  /** One is already waiting or being made: nothing new was added. */
+  | { created: false; step: JobStep }
+  | { created: false; reason: 'not_delivered' };
+
+/**
+ * Add an extra step to a delivered job, unless one is already waiting or
+ * running. The job row is locked, so two clicks add one step.
+ */
+export async function requestExtraStep(exec: Executor, jobId: string, kind: StepKind): Promise<ExtraRequest> {
+  return exec.transaction(async (tx) => {
+    const [j] = await tx.select().from(job).where(eq(job.id, jobId)).for('update');
+    if (!j) throw new NotFoundError(`Job ${jobId} not found`);
+    if (j.status !== 'delivered') return { created: false, reason: 'not_delivered' };
+    const last = await latestStep(tx, jobId, kind);
+    if (last && (last.status === 'pending' || last.status === 'running')) {
+      return { created: false, step: last };
+    }
+    const [step] = await tx
+      .insert(jobStep)
+      .values({ jobId, kind, attempt: (last?.attempt ?? 0) + 1 })
+      .returning();
+    return { created: true, step: step! };
+  });
+}
+
+/** Delivered jobs with an extra step that has not moved for a while: the sweeper queues them again. */
+export async function findStaleExtraJobs(exec: Executor, olderThan: Date, limit = 100): Promise<string[]> {
+  const rows = await exec
+    .selectDistinct({ id: jobStep.jobId })
+    .from(jobStep)
+    .innerJoin(job, eq(job.id, jobStep.jobId))
+    .where(
+      and(
+        eq(job.status, 'delivered'),
+        inArray(jobStep.kind, EXTRA_STEP_KINDS),
+        inArray(jobStep.status, ['pending', 'running']),
+        lt(jobStep.updatedAt, olderThan),
+      ),
+    )
+    .limit(limit);
+  return rows.map((r) => r.id);
 }
 
 // ---------------------------------------------------------------- assets, QA, captions

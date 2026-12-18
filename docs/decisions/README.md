@@ -50,5 +50,6 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0031 | [The web app: Next.js 16, Better Auth, one code path for admin and store](0031-web-app.md) | **Implemented** (local) | 3, 4 |
 | 0032 | [Suit photos upload straight from the browser to R2](0032-direct-uploads-to-r2.md) | **Implemented** | 3, 4 |
 | 0033 | [Hosting: web on Vercel, worker on Railway, production only](0033-hosting-vercel-and-railway.md) | Accepted | 3 |
-| 0034 | [A free 3D-photo loop on every photo job](0034-parallax-3d-photo.md) | **Implemented** | 1, 3, 4 |
+| 0034 | [A free 3D-photo loop on every photo job](0034-parallax-3d-photo.md) | **Implemented**, changed by 0036 | 1, 3, 4 |
 | 0035 | [Rest when idle: the worker sleeps until the website wakes it](0035-rest-when-idle.md) | **Implemented** | 3 |
+| 0036 | [The 3D photo on request, and a clearer face](0036-3d-photo-on-request.md) | **Implemented** | 1, 3, 4 |
