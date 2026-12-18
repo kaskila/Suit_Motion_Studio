@@ -7,7 +7,7 @@
 import { KIE } from '@sms/config';
 import { ProviderError, looksLikeContentPolicy, type ProviderErrorKind } from './errors';
 import { redactUrls, requestJson, type FetchFn } from './http';
-import type { ImageGenerator, Submitted, TaskRef, TaskStatus, VideoGenerator } from './types';
+import type { CreditBalance, ImageGenerator, Submitted, TaskRef, TaskStatus, VideoGenerator } from './types';
 
 export type KieOptions = {
   apiKey: string;
@@ -135,8 +135,31 @@ export function parseJobRecord(body: unknown): TaskStatus {
   return { state: 'pending', raw: body };
 }
 
+/**
+ * The answer of `GET /api/v1/chat/credit`: `{ code: 200, data: <credits> }`
+ * (KIE Common API, "Get Remaining Credits").
+ */
+export function parseCredits(body: unknown): number {
+  const env = asEnvelope(body);
+  const code = typeof env.code === 'number' ? env.code : Number(env.code);
+  if (code !== 200) {
+    const msg = messageOf(env);
+    throw new ProviderError('kie', kindForKieCode(code, msg), `credit code ${code}: ${msg}`, { raw: body });
+  }
+  const credits =
+    typeof env.data === 'number'
+      ? env.data
+      : typeof env.data === 'string' && env.data.trim() !== ''
+        ? Number(env.data)
+        : NaN;
+  if (!Number.isFinite(credits)) {
+    throw new ProviderError('kie', 'bad_response', 'credit answer has no number in data', { raw: body });
+  }
+  return credits;
+}
+
 /** One client for images and videos: both are market jobs, polled the same way. */
-export class KieClient {
+export class KieClient implements CreditBalance {
   private readonly baseUrl: string;
   private readonly imageModel: string;
 
@@ -166,6 +189,16 @@ export class KieClient {
       { provider: 'kie', fetch: this.opts.fetch, timeoutMs: 30_000 },
     );
     return parseJobRecord(res.body);
+  }
+
+  /** The account's remaining credits. */
+  async credits(): Promise<number> {
+    const res = await requestJson(
+      `${this.baseUrl}/api/v1/chat/credit`,
+      { method: 'GET', headers: this.headers() },
+      { provider: 'kie', fetch: this.opts.fetch, timeoutMs: 10_000 },
+    );
+    return parseCredits(res.body);
   }
 
   // ---- ImageGenerator

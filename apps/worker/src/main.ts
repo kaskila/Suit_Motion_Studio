@@ -33,6 +33,8 @@ export async function startWorker(worker: Worker): Promise<void> {
   // At once too: after a rest, stuck jobs should not wait for the first scheduled sweep.
   const ids = await sweep(deps);
   if (ids.length > 0) deps.log.info('sweeper re-queued stuck jobs', { count: ids.length });
+  // The dashboard shows the KIE balance; read it now, without holding up the start (0039).
+  void deps.kieBalance?.refresh({ force: true }).catch(() => undefined);
   deps.log.info('worker started', { concurrency });
 }
 

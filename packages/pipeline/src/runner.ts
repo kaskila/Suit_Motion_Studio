@@ -46,6 +46,7 @@ import {
   type Transition,
 } from '@sms/db';
 import { isProviderError } from '@sms/providers';
+import { meteredLlm } from './balance';
 import { StepError, type StepContext } from './context';
 import type { PipelineDeps } from './deps';
 import { flowFor, nextKind, retryLimit } from './flow';
@@ -250,7 +251,9 @@ export async function resolveReview(
 async function contextFor(deps: PipelineDeps, job: Job, step: JobStep): Promise<StepContext> {
   const brand = await forBrand(deps.db, job.brandId).brand.get();
   if (!brand) throw new StepError(`brand ${job.brandId} not found`);
-  return { deps, job, step, brand };
+  // Every LLM call of the step is recorded with its cost (docs/decisions/0039).
+  const llm = meteredLlm(deps.llm, { db: deps.db, log: deps.log, jobId: job.id, jobStepId: step.id });
+  return { deps: { ...deps, llm }, job, step, brand };
 }
 
 // ---------------------------------------------------------------- pending
@@ -367,7 +370,13 @@ async function submitTask(deps: PipelineDeps, job: Job, step: JobStep, def: Task
     responseJson: submitted.response,
   });
   await addStepCost(deps.db, step.id, def.priceUsdMicros);
+  await refreshKieBalance(deps);
   await deps.queue.advance(job.id, def.pollIntervalSeconds);
+}
+
+/** After KIE takes or settles a task, read its balance for the dashboard. Never throws. */
+async function refreshKieBalance(deps: PipelineDeps): Promise<void> {
+  await deps.kieBalance?.refresh().catch(() => undefined);
 }
 
 /** Resume rule for `submitting`: never resubmit; wait for a callback, then review. */
@@ -428,6 +437,7 @@ async function pollTask(deps: PipelineDeps, job: Job, step: JobStep): Promise<vo
   }
 
   if (status.state === 'failed') {
+    await refreshKieBalance(deps);
     await finishStep(deps.db, step.id, ['waiting'], {
       status: 'failed',
       error: status.message,
@@ -448,6 +458,7 @@ async function pollTask(deps: PipelineDeps, job: Job, step: JobStep): Promise<vo
     return;
   }
   await finishStep(deps.db, step.id, ['waiting'], { status: 'succeeded', output, responseJson: status.raw });
+  await refreshKieBalance(deps);
   await deps.queue.advance(job.id);
 }
 

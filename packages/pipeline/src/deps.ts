@@ -84,4 +84,6 @@ export type PipelineDeps = {
    * (a laptop KIE cannot reach). The step's token is appended.
    */
   callbackBaseUrl?: string;
+  /** Reads and saves the KIE balance after paid steps; absent in most tests (docs/decisions/0039). */
+  kieBalance?: { refresh(opts?: { force?: boolean }): Promise<unknown> };
 };

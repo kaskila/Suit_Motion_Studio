@@ -9,3 +9,4 @@ export * from './ledger';
 // folder. Use src/migrate.ts directly (migrate-cli, test setup).
 export * from './pipeline';
 export * from './scoped';
+export * from './spend';

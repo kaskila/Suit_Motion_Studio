@@ -14,6 +14,7 @@ import {
   FakeMedia,
   FakeParallax,
   FakeMusic,
+  KieBalance,
   fakeLlmAnswers,
   systemClock,
   type PipelineDeps,
@@ -134,6 +135,7 @@ export async function buildWorker(opts: { supervise?: boolean; log?: Logger } = 
     fake = { kie, files };
     deps = {
       ...common,
+      kieBalance: new KieBalance({ source: kie, ...common }),
       images: kie.images,
       videos: kie.videos,
       llm: new FakeLlm(fakeLlmAnswers()),
@@ -158,6 +160,7 @@ export async function buildWorker(opts: { supervise?: boolean; log?: Logger } = 
     log.info('ffmpeg ready', { version });
     deps = {
       ...common,
+      kieBalance: new KieBalance({ source: kie, ...common }),
       images: kie.images,
       videos: kie.videos,
       llm: buildLlm(log),

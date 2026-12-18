@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ProviderError } from '../src/errors';
-import { KieClient, parseJobRecord, parseSubmit, urlsFrom } from '../src/kie';
+import { KieClient, parseCredits, parseJobRecord, parseSubmit, urlsFrom } from '../src/kie';
 
 const fixture = (name: string): unknown =>
   JSON.parse(readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8'));
@@ -14,6 +14,23 @@ function fakeFetch(answer: unknown, status = 200) {
   }) as typeof fetch;
   return { fn, calls };
 }
+
+describe('KIE credits (docs/decisions/0039)', () => {
+  it('reads the remaining credits from GET /api/v1/chat/credit with the key', async () => {
+    const f = fakeFetch({ code: 200, msg: 'success', data: 294 });
+    const kie = new KieClient({ apiKey: 'k', fetch: f.fn });
+    expect(await kie.credits()).toBe(294);
+    expect(f.calls[0]!.url).toBe('https://api.kie.ai/api/v1/chat/credit');
+    expect(f.calls[0]!.init.method).toBe('GET');
+    expect((f.calls[0]!.init.headers as Record<string, string>).authorization).toBe('Bearer k');
+  });
+
+  it('accepts a number sent as text, and refuses an error code or a missing number', () => {
+    expect(parseCredits({ code: 200, data: '12.5' })).toBe(12.5);
+    expect(() => parseCredits({ code: 401, msg: 'unauthorized' })).toThrow(/credit code 401/);
+    expect(() => parseCredits({ code: 200, data: null })).toThrow(/no number/);
+  });
+});
 
 describe('KIE submit', () => {
   it('reads the task ID', () => {

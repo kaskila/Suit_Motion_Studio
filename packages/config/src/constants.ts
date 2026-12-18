@@ -8,6 +8,14 @@ export const POLLING = {
   video: { intervalSeconds: 60, maxPolls: 20 },
 } as const;
 
+/** Provider balances on the admin dashboard (docs/decisions/0039). */
+export const PROVIDER_BALANCE = {
+  /** Warn when KIE has fewer credits than this: a video job takes about 66. */
+  kieLowCredits: 100,
+  /** Read the KIE balance at most this often while jobs run. */
+  kieMinGapSeconds: 10,
+} as const;
+
 export const RETRIES = {
   analyze: 2,
   captions: 2,

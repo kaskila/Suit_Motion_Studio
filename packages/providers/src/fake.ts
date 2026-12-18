@@ -192,6 +192,10 @@ type FakeTask = {
 
 export class FakeKie {
   readonly tasks = new Map<string, FakeTask>();
+  /** The fake account's credits: each accepted task takes what the real one costs. Set `balanceFails` to make reading it throw. */
+  balance = 500;
+  balanceFails = false;
+  balanceReads = 0;
   readonly submits: { kind: FakeTaskKind; taskId: string | null; prompt: string }[] = [];
   readonly polls: string[] = [];
   private readonly plans: FakeTaskPlan[] = [];
@@ -244,6 +248,7 @@ export class FakeKie {
       ...extra,
     });
     this.submits.push({ kind, taskId: id, prompt });
+    this.balance -= kind === 'image' ? 6 : 30;
     if (submit === 'lost') {
       throw new ProviderError('kie', 'timeout', 'fake: no answer', { maybeAccepted: true });
     }
@@ -290,6 +295,13 @@ export class FakeKie {
     const mime = photo?.mime ?? (task.kind === 'image' ? 'image/png' : 'video/mp4');
     this.files.remote.set(url, { body, mime });
     return { state: 'succeeded', urls: [url], raw: { state: 'success', resultUrls: [url] } };
+  }
+
+  /** Like KIE's credit endpoint. */
+  async credits(): Promise<number> {
+    this.balanceReads++;
+    if (this.balanceFails) throw new ProviderError('kie', 'unavailable', 'fake: credit endpoint down');
+    return this.balance;
   }
 
   /** The task a callback would be about, for tests that simulate KIE calling back. */

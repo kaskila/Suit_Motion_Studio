@@ -164,6 +164,13 @@ ffmpeg -ss 12 -i final.mp4 -frames:v 1 thumb.jpg
 | Failed or rejected | `refund` +N |
 | Admin regenerates a delivered job | No charge (counts as a quality fix) |
 
+## Provider spending
+
+See [0039](decisions/0039-provider-balances.md).
+- Every LLM call is saved in `llm_usage` with its job, step, provider, model, purpose and cost. The job's total cost already includes it.
+- After each paid KIE step, the worker reads KIE's credit balance (at most once every 10 seconds) and saves it in `provider_balance`. Below 100 credits it alerts the admin once.
+- A failed balance read or usage record is logged and never fails a job.
+
 ## Prompts
 
 Prompts are rows in `PromptVersion` (key + version + body, one active per key). Each job records the versions it used in `Job.promptVersions`. Keys:

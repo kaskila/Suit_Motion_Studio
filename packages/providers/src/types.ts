@@ -59,6 +59,11 @@ export interface LlmClient {
   json<S extends z.ZodType>(i: LlmRequest & { schema: S }): Promise<LlmResult<z.output<S>>>;
 }
 
+/** A provider that can say how much credit is left (KIE, docs/decisions/0039). */
+export interface CreditBalance {
+  credits(): Promise<number>;
+}
+
 export type StoredFile = { key: string; bytes: number; mime: string };
 
 export interface FileStore {

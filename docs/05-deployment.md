@@ -173,7 +173,7 @@ Either way, note the password it prints. It is shown once.
 
 Pushing to `main` redeploys both:
 - Vercel builds the web app.
-- Railway builds the worker and runs any new migrations first.
+- Railway builds the worker and runs any new migrations first. For example, `0004_provider_spend` ([0039](decisions/0039-provider-balances.md)) needs no other step.
 
 A worker on the laptop does not update itself. After pulling the new code, stop it, run `pnpm.cmd db:migrate:production` and start it again. Vercel may already be running the new web app, so do this soon after pushing.
 

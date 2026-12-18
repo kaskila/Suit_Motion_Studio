@@ -462,3 +462,34 @@ export const setting = pgTable('setting', {
   updatedByUserId: text().references(() => user.id, { onDelete: 'set null' }),
   updatedAt: updatedAt(),
 });
+
+/**
+ * One row per call to an LLM (Claude or OpenAI), with what it cost, so the
+ * dashboard can show LLM spending apart from KIE (docs/decisions/0039).
+ */
+export const llmUsage = pgTable(
+  'llm_usage',
+  {
+    id: id(),
+    jobId: uuid().references(() => job.id, { onDelete: 'set null' }),
+    jobStepId: uuid().references(() => jobStep.id, { onDelete: 'set null' }),
+    /** `anthropic` or `openai`, from the model name. */
+    provider: text().notNull(),
+    model: text().notNull(),
+    purpose: text().notNull(),
+    costUsdMicros: bigint({ mode: 'number' }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index('llm_usage_created_idx').on(t.createdAt), index('llm_usage_job_idx').on(t.jobId)],
+);
+
+/**
+ * The last balance read from a provider that has a balance API: today only
+ * KIE, in credits (docs/decisions/0039). Written by the worker.
+ */
+export const providerBalance = pgTable('provider_balance', {
+  provider: text().primaryKey(),
+  amount: integer().notNull(),
+  unit: text().notNull(),
+  checkedAt: timestamp({ withTimezone: true }).notNull(),
+});

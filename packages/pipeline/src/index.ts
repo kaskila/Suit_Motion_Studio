@@ -1,3 +1,4 @@
+export * from './balance';
 export * from './captions';
 export { StepError, storageKey } from './context';
 export * from './deps';
