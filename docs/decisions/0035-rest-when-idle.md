@@ -129,6 +129,17 @@ Everything that runs on a timer is needed only while a job is unfinished. So:
   2. Start a photo job and time how long it takes to begin.
   3. Check Neon's CU-hours after a week.
 
+### Checked in production (2026-12-18)
+- After deploying with `WORKER_IDLE_REST_MINUTES=5`:
+  - `/health` answered `{"ok":true,"state":"resting"}`;
+  - `/wake` without the token answered 401;
+  - the website still loaded.
+- **The website woke the resting worker:** a "Make a 3D photo" request ([0036](0036-3d-photo-on-request.md)) on a delivered job was queued while the worker rested. The worker woke, made the loop, and the page showed it. That is the same wake path a new job uses, and it cost nothing.
+- **Still to check:**
+  - Railway shows **Sleeping** and Neon shows **Idle** after about 20 quiet minutes;
+  - how long a new job takes to start from sleep;
+  - Neon's CU-hours after a week.
+
 ## How it was implemented
 - **`packages/config/src/env.ts`:**
   - in the `worker` group: `WORKER_IDLE_REST_MINUTES` (default 0), `WORKER_WAKE_TOKEN` (24 characters or more), `PORT`;

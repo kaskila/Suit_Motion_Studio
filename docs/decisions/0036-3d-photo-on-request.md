@@ -101,6 +101,10 @@ On that photo the MP4 also shrank, from 0.93 MB to 0.45 MB, because the still fo
   - `face-now-320.gif`: the old GIF;
   - `face-proposed-*`: the samples compared above.
 
+### Checked in production (2026-12-18)
+- Deployed as commit `287de6b`.
+- On a delivered job, the owner pressed **Make a 3D photo**. The worker, which was resting, woke and made the loop. The loop appeared on the job page with its MP4 and GIF links.
+
 ## Revisit when
 - Stores ask for the loop on most jobs. Then make it a tick box on upload as well.
 - Email clients struggle with a 6.5–7 MB GIF. Then offer a 400 px GIF (about 4.5 MB) for email.
