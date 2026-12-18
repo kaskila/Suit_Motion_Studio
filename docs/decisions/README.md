@@ -56,3 +56,4 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0037 | [An "atelier" look for the sign-in pages](0037-atelier-sign-in.md) | **Implemented** | 3, 4 |
 | 0038 | [Changing and resetting passwords without email](0038-passwords-without-email.md) | **Implemented** | 3, 4 |
 | 0039 | [KIE balance and LLM spending on the admin dashboard](0039-provider-balances.md) | **Implemented** | 1, 3 |
+| 0040 | [The app icon: a jacket's lapels](0040-app-icon.md) | **Implemented** | 3, 4 |

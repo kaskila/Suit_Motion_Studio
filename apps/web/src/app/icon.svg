@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Suit Motion Studio: a jacket's lapels and one button (docs/decisions/0040). -->
+  <defs>
+    <clipPath id="tile"><rect width="64" height="64" rx="14" /></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="64" height="64" fill="#181716" />
+    <!-- The jacket's two fronts; the dark V between them is the shirt opening. -->
+    <path d="M4 64 L4 26 Q5 18 22 11 L31 39 L31 64 Z" fill="#ece8e1" />
+    <path d="M60 64 L60 26 Q59 18 42 11 L33 39 L33 64 Z" fill="#ece8e1" />
+    <!-- The lapels, edged in gold chalk; the edges fade out at tab size. -->
+    <path d="M22 11 L17 27 L22 26 L31 39 Z" fill="#d3cbbd" stroke="#c9a96a" stroke-width="1.6" stroke-linejoin="round" />
+    <path d="M42 11 L47 27 L42 26 L33 39 Z" fill="#d3cbbd" stroke="#c9a96a" stroke-width="1.6" stroke-linejoin="round" />
+    <circle cx="32" cy="46" r="4.2" fill="#10b981" />
+  </g>
+</svg>

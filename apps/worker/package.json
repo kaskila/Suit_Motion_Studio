@@ -10,6 +10,7 @@
     "job": "tsx --env-file-if-exists=../../.env src/cli.ts",
     "migrate": "tsx --env-file-if-exists=../../.env ../../packages/db/src/migrate-cli.ts",
     "prefetch-models": "tsx src/prefetch-models.ts",
+    "make-web-icons": "tsx src/make-web-icons.ts",
     "start:production": "tsx --env-file=../../.env.production src/main.ts",
     "migrate:production": "tsx --env-file=../../.env.production ../../packages/db/src/migrate-cli.ts"
   },
