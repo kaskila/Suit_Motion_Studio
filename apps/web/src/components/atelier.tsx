@@ -31,19 +31,92 @@ const JACKET = [
 /** Dashed construction lines of the pattern draft. */
 const GUIDES = ['M150 14 V366', 'M24 128 H276', 'M24 214 H276', 'M24 300 H276'];
 
+/**
+ * When each part of the headline comes in, in seconds after the page opens:
+ * the letters rise one by one, "Studio" writes in, a needle sews the line
+ * under it, then the tagline rises.
+ */
+const TIMING = {
+  firstLetter: 0.15,
+  letterGap: 0.055,
+  studio: 0.85,
+  studioFor: 0.9,
+  sew: 1.55,
+  sewFor: 1.1,
+  tagline: 2.35,
+};
+
+const TITLE = 'Suit Motion';
+
+/** "Suit Motion" letter by letter, then "Studio" written in. Read out whole by screen readers. */
+function StitchedTitle() {
+  return (
+    <p
+      className="mt-5 font-display text-5xl leading-[0.95] font-medium sm:text-6xl"
+      aria-label="Suit Motion Studio"
+    >
+      <span aria-hidden="true">
+        {[...TITLE].map((ch, i) => (
+          <span
+            key={i}
+            className="atelier-letter inline-block"
+            style={{ animationDelay: `${TIMING.firstLetter + i * TIMING.letterGap}s` }}
+          >
+            {ch === ' ' ? '\u00a0' : ch}
+          </span>
+        ))}
+        <span
+          className="atelier-write block pr-3 italic text-[#d8b878]"
+          style={{ animationDelay: `${TIMING.studio}s`, animationDuration: `${TIMING.studioFor}s` }}
+        >
+          Studio
+        </span>
+      </span>
+    </p>
+  );
+}
+
+/** The dashed seam under the title, sewn from left to right by a small gold needle. */
+function SewnLine() {
+  const timing = { animationDelay: `${TIMING.sew}s`, animationDuration: `${TIMING.sewFor}s` };
+  return (
+    <div className="relative mt-5 h-3 w-40 text-[#c9a96a]" aria-hidden="true">
+      <svg className="atelier-sew h-3 w-40" viewBox="0 0 160 12" style={timing}>
+        <path d="M0 6 H160" stroke="currentColor" strokeWidth="1" strokeDasharray="6 5" />
+      </svg>
+      <span className="atelier-needle absolute left-0 top-1/2" style={timing}>
+        <span className="atelier-needle-bob block" style={{ animationDelay: `${TIMING.sew}s` }}>
+          {/* The point (top right) sits on the seam where it is being sewn; eye and thread trail behind. */}
+          <svg className="-ml-[25px] -mt-[7px] h-8 w-8 overflow-visible" viewBox="0 0 24 24">
+            <path d="M19 5 L4 20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+            <ellipse cx="5.6" cy="18.4" rx="1.1" ry="0.45" transform="rotate(-45 5.6 18.4)" fill="#181716" />
+            <path
+              d="M5.6 18.4 C3 19 -2 17 -9 19"
+              stroke="#e6cf9a"
+              strokeWidth="0.6"
+              fill="none"
+              opacity="0.8"
+            />
+          </svg>
+        </span>
+      </span>
+    </div>
+  );
+}
+
 export function AtelierPanel() {
   return (
     <aside className="atelier-cloth relative isolate flex flex-col justify-between overflow-hidden px-8 py-10 text-[#efe7d8] sm:px-12 lg:min-h-screen lg:py-14">
-      <div className="atelier-rise relative z-10">
-        <p className="text-[11px] font-medium uppercase tracking-[0.42em] text-[#c9a96a]">Atelier</p>
-        <p className="mt-5 font-display text-5xl leading-[0.95] font-medium sm:text-6xl">
-          Suit Motion
-          <span className="block italic text-[#d8b878]">Studio</span>
+      <div className="relative z-10">
+        <p className="atelier-rise text-[11px] font-medium uppercase tracking-[0.42em] text-[#c9a96a]">
+          Atelier
         </p>
-        <svg className="mt-5 h-3 w-40 text-[#c9a96a]" viewBox="0 0 160 12" aria-hidden="true">
-          <path d="M0 6 H160" stroke="currentColor" strokeWidth="1" strokeDasharray="6 5" />
-        </svg>
-        <p className="mt-6 max-w-sm font-display text-2xl leading-snug text-[#e6dccb] xl:max-w-[16rem]">
+        <StitchedTitle />
+        <SewnLine />
+        <p
+          className="atelier-rise mt-6 max-w-sm font-display text-2xl leading-snug text-[#e6dccb] xl:max-w-[16rem]"
+          style={{ animationDelay: `${TIMING.tagline}s` }}
+        >
           From one suit photo to a model, a film, and the words to sell it.
         </p>
       </div>

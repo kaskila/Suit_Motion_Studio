@@ -33,6 +33,21 @@ All four pages share one layout, `app/(auth)/layout.tsx`, which is now a split s
   - The font is self-hosted by `next/font` at build time, so no request goes to Google when a page is viewed.
   - The animation is CSS only, and it is off for people whose device asks for reduced motion.
 
+### The stitched entrance (added 2026-12-18)
+The owner asked for motion in the headline, and chose this one of four ideas:
+- a stitched entrance;
+- a rotating tagline;
+- a gold sheen;
+- following the mouse.
+
+It plays once as the page opens, about 2.5 s in all:
+1. At 0.15 s, the letters of "Suit Motion" rise in one by one, from a slight blur.
+2. At 0.85 s, *Studio* writes in from left to right.
+3. At 1.55 s, a small gold needle sews the dashed seam under it, bobbing as it stitches, then fades.
+4. At 2.35 s, the tagline rises in.
+
+Screen readers read the title as one phrase, "Suit Motion Studio". With reduced motion everything shows at once, and the needle is hidden. The timings are in `TIMING` in `components/atelier.tsx`. They were checked by pausing every animation at set moments through Chrome's DevTools protocol and taking screenshots.
+
 ## How it was checked
 - Typecheck, lint, formatting and `next build` pass.
 - Screenshots were taken in headless Chrome:

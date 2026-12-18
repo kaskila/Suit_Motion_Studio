@@ -154,6 +154,75 @@ body {
   pointer-events: none;
 }
 
+/* The headline's entrance: letters rise, "Studio" writes in, the seam is sewn. */
+.atelier-letter {
+  animation: atelier-letter 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.atelier-write {
+  animation-name: atelier-write;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.3, 1);
+  animation-fill-mode: both;
+}
+.atelier-sew {
+  animation-name: atelier-sew;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.atelier-needle {
+  opacity: 0;
+  animation-name: atelier-needle;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+.atelier-needle-bob {
+  animation: atelier-bob 0.22s ease-in-out 5 alternate;
+}
+
+@keyframes atelier-letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(4px);
+  }
+}
+@keyframes atelier-write {
+  from {
+    clip-path: inset(-10% 100% -10% 0);
+  }
+  to {
+    clip-path: inset(-10% 0 -10% 0);
+  }
+}
+@keyframes atelier-sew {
+  from {
+    clip-path: inset(-50% 100% -50% 0);
+  }
+  to {
+    clip-path: inset(-50% 0 -50% 0);
+  }
+}
+@keyframes atelier-needle {
+  0% {
+    opacity: 0;
+    transform: translateX(0);
+  }
+  8% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(10rem);
+  }
+}
+@keyframes atelier-bob {
+  to {
+    transform: translateY(3px);
+  }
+}
+
 @keyframes atelier-draw {
   to {
     stroke-dashoffset: 0;
@@ -172,6 +241,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .atelier-letter,
+  .atelier-write,
+  .atelier-sew,
   .atelier-line,
   .atelier-button,
   .atelier-guides,
@@ -180,5 +252,8 @@ body {
     animation: none;
     stroke-dashoffset: 0;
     opacity: var(--atelier-to, 1);
+  }
+  .atelier-needle {
+    display: none;
   }
 }
