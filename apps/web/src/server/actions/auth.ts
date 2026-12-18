@@ -7,8 +7,8 @@ import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import type { ActionState } from '@/components/action-state';
 import { MIN_PASSWORD_LENGTH, STORE_NAME_MAX, auth } from '../auth';
-import { services } from '../services';
-import { homeFor } from '../session';
+import { emailEnabled, services } from '../services';
+import { homeFor, requireUser } from '../session';
 
 const text = (form: FormData, key: string) => String(form.get(key) ?? '').trim();
 
@@ -67,6 +67,8 @@ export async function signOut(): Promise<void> {
 export async function requestReset(_state: ActionState, form: FormData): Promise<ActionState> {
   const email = text(form, 'email');
   if (!z.email().safeParse(email).success) return { error: 'Enter a valid email address.' };
+  // Without email the link would go nowhere: say how to get back in instead (0038).
+  if (!emailEnabled()) return { error: NO_EMAIL_RESET };
   try {
     await auth().api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } });
   } catch (e) {
@@ -90,4 +92,34 @@ export async function resetPassword(_state: ActionState, form: FormData): Promis
     throw e;
   }
   redirect('/sign-in?reset=1');
+}
+
+/** What to do when email is not set up, shown on the forgot-password page. */
+const NO_EMAIL_RESET =
+  'We cannot email reset links yet. Contact Suit Motion Studio: we will give you a temporary password to sign in with, which you then change.';
+
+/**
+ * A signed-in user changes their own password (0038). Their other devices are
+ * signed out; this one stays signed in.
+ */
+export async function changePassword(_state: ActionState, form: FormData): Promise<ActionState> {
+  await requireUser();
+  const current = String(form.get('currentPassword') ?? '');
+  const next = String(form.get('newPassword') ?? '');
+  const repeat = String(form.get('repeatPassword') ?? '');
+  if (!current) return { error: 'Enter your current password.' };
+  if (next.length < MIN_PASSWORD_LENGTH) return { error: `Use at least ${MIN_PASSWORD_LENGTH} characters.` };
+  if (next.length > 128) return { error: 'Use at most 128 characters.' };
+  if (next !== repeat) return { error: 'The two new passwords are not the same.' };
+  if (next === current) return { error: 'Choose a password different from the current one.' };
+  try {
+    await auth().api.changePassword({
+      body: { currentPassword: current, newPassword: next, revokeOtherSessions: true },
+      headers: await headers(),
+    });
+  } catch (e) {
+    if (isAPIError(e)) return { error: 'Your current password is not right.' };
+    throw e;
+  }
+  return { ok: 'Password changed. Other devices have been signed out.' };
 }

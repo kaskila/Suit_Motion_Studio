@@ -82,6 +82,7 @@ function build(): Services {
     });
   }
 
+  // The same test as emailEnabled(), written out so the types know both are set.
   const mailer =
     env.RESEND_API_KEY && env.EMAIL_FROM
       ? new ResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM })
@@ -162,4 +163,14 @@ export async function pipelineDeps(): Promise<PipelineDeps> {
     music: workerOnly('music'),
     messenger: new LogMessenger(s.log),
   };
+}
+
+/**
+ * Whether email really goes out. Production launched without it (0033): then
+ * reset links cannot be sent, and the admin resets passwords instead (0038).
+ */
+export function emailEnabled(
+  env: { RESEND_API_KEY?: string; EMAIL_FROM?: string } = services().env,
+): boolean {
+  return Boolean(env.RESEND_API_KEY && env.EMAIL_FROM);
 }

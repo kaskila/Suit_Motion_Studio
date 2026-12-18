@@ -3,7 +3,7 @@ import { ActionForm } from '@/components/action-form';
 import { when } from '@/components/format';
 import { AdminJobTable } from '@/components/job-table';
 import { Card, Empty, Field, PageHeader, StatusBadge, inputClass } from '@/components/ui';
-import { addOwner, changeCredits, updateBrandSettings } from '@/server/actions/admin';
+import { addOwner, changeCredits, resetOwnerPassword, updateBrandSettings } from '@/server/actions/admin';
 import { requireAdmin } from '@/server/session';
 
 export const metadata = { title: 'Store' };
@@ -84,10 +84,20 @@ export default async function BrandPage({ params }: { params: Promise<{ id: stri
           {owners.length === 0 ? (
             <p className="mb-4 text-sm text-stone-500">No owner account yet.</p>
           ) : (
-            <ul className="mb-4 space-y-1 text-sm">
+            <ul className="mb-4 space-y-3 text-sm">
               {owners.map((o) => (
-                <li key={o.id}>
-                  {o.name} · <span className="text-stone-600">{o.email}</span>
+                <li key={o.id} className="space-y-1">
+                  <p>
+                    {o.name} · <span className="text-stone-600">{o.email}</span>
+                  </p>
+                  <ActionForm
+                    action={resetOwnerPassword.bind(null, id, o.id)}
+                    submitLabel="Reset password"
+                    pendingLabel="Resetting…"
+                    tone="quiet"
+                    className="space-y-2"
+                    confirm={`Give ${o.email} a new temporary password? Their current password stops working and they are signed out.`}
+                  />
                 </li>
               ))}
             </ul>

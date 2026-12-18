@@ -14,7 +14,18 @@ import type { Db, Executor } from './client';
 import { ForbiddenError, NotFoundError } from './errors';
 import { createJobWithHold, type NewJobInput } from './jobs';
 import { changeCredits, refundJob } from './ledger';
-import { asset, auditLog, brand, caption, creditLedger, job, jobStep, user } from './schema';
+import {
+  account,
+  asset,
+  auditLog,
+  brand,
+  caption,
+  creditLedger,
+  job,
+  jobStep,
+  session,
+  user,
+} from './schema';
 
 export type Brand = typeof brand.$inferSelect;
 export type BrandProfileUpdate = Partial<
@@ -165,6 +176,33 @@ export async function asAdmin(db: Db, actorUserId: string) {
             email: created.email,
           });
           return created;
+        });
+      },
+      /**
+       * Give a store owner a new password, for when they cannot reset it by
+       * email. Signs them out everywhere. Only owners: an admin changes their
+       * own password while signed in.
+       */
+      resetOwnerPassword(userId: string, passwordHash: string) {
+        return db.transaction(async (tx) => {
+          const [u] = await tx
+            .select({ id: user.id, email: user.email, role: user.role, brandId: user.brandId })
+            .from(user)
+            .where(eq(user.id, userId));
+          if (!u) throw new NotFoundError(`User ${userId} not found`);
+          if (u.role !== 'owner') throw new ForbiddenError('Only a store owner’s password can be reset here');
+          const changed = await tx
+            .update(account)
+            .set({ password: passwordHash, updatedAt: new Date() })
+            .where(and(eq(account.userId, userId), eq(account.providerId, 'credential')))
+            .returning({ id: account.id });
+          if (changed.length === 0) throw new NotFoundError(`User ${userId} has no password sign-in`);
+          await tx.delete(session).where(eq(session.userId, userId));
+          await audit(tx, actorUserId, 'user.reset_password', 'user', userId, {
+            email: u.email,
+            brandId: u.brandId,
+          });
+          return { email: u.email };
         });
       },
       ofBrand(brandId: string) {

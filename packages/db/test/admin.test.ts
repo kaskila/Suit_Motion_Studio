@@ -1,9 +1,10 @@
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { EmailTakenError, createCredentialUser, findUserByEmail } from '../src/accounts';
+import { ForbiddenError } from '../src/errors';
 import { changeCredits } from '../src/ledger';
 import { asAdmin, forBrand, platformStats } from '../src/scoped';
-import { account, auditLog, job } from '../src/schema';
+import { account, auditLog, job, session } from '../src/schema';
 import { makeAdmin, makeBrand, photoJob, useDb, videoJob } from './helpers';
 
 const db = useDb();
@@ -54,6 +55,33 @@ describe('admin scope', () => {
     expect(await admin.users.ofBrand(b.id)).toHaveLength(1);
     const log = await admin.auditLog({ targetId: b.id });
     expect(log.map((l) => l.entry.action).sort()).toEqual(['brand.create', 'user.create_owner']);
+  });
+
+  it("resets an owner's password, signs them out everywhere and audits it; never an admin's", async () => {
+    const admin = await asAdmin(db, adminId);
+    const b = await admin.brands.create({ name: 'Reset Store' });
+    const owner = await admin.users.createOwner(b.id, {
+      name: 'Owner',
+      email: `reset-${b.id}@x.test`,
+      passwordHash: 'old-hash',
+    });
+    await db.insert(session).values({
+      id: `s-${owner.id}`,
+      token: `t-${owner.id}`,
+      userId: owner.id,
+      expiresAt: new Date(Date.now() + 86_400_000),
+    });
+
+    expect(await admin.users.resetOwnerPassword(owner.id, 'new-hash')).toEqual({ email: owner.email });
+    const [acc] = await db.select().from(account).where(eq(account.userId, owner.id));
+    expect(acc!.password).toBe('new-hash');
+    expect(await db.select().from(session).where(eq(session.userId, owner.id))).toEqual([]);
+    const log = await admin.auditLog({ targetId: owner.id });
+    expect(log.map((l) => l.entry.action)).toEqual(['user.reset_password']);
+    // The hash never goes in the audit log.
+    expect(JSON.stringify(log)).not.toContain('new-hash');
+
+    await expect(admin.users.resetOwnerPassword(adminId, 'x')).rejects.toBeInstanceOf(ForbiddenError);
   });
 
   it('lists jobs across brands with filters, and records decisions', async () => {

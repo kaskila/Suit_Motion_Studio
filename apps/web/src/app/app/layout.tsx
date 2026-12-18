@@ -10,6 +10,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       area={b?.name ?? 'Store'}
       who={user.email}
       home="/app"
+      account="/app/password"
       links={[
         { href: '/app', label: 'Jobs' },
         { href: '/app/new', label: 'New job' },

@@ -10,6 +10,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       area="Admin"
       who={user.email}
       home="/admin"
+      account="/admin/password"
       links={[
         { href: '/admin', label: 'Dashboard' },
         { href: '/admin/review', label: review.length ? `Review (${review.length})` : 'Review' },

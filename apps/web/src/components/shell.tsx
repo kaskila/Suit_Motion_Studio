@@ -8,6 +8,7 @@ export function Shell({
   home,
   links,
   who,
+  account,
   aside,
   children,
 }: {
@@ -15,12 +16,22 @@ export function Shell({
   home: string;
   links: { href: string; label: string }[];
   who: string;
+  /** The page where the signed-in person changes their password. */
+  account: string;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <div className="min-h-screen">
-      <NavBar area={area} home={home} links={links} who={who} aside={aside} signOut={signOut} />
+      <NavBar
+        area={area}
+        home={home}
+        links={links}
+        who={who}
+        account={account}
+        aside={aside}
+        signOut={signOut}
+      />
       <main className="mx-auto max-w-6xl px-4 py-6 sm:py-8">{children}</main>
     </div>
   );

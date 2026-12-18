@@ -10,6 +10,8 @@ type Props = {
   home: string;
   links: { href: string; label: string }[];
   who: string;
+  /** Where the email links to: the page for changing the password. */
+  account: string;
   /** Shown next to the name on every screen size, e.g. the credit balance. */
   aside?: ReactNode;
   signOut: () => Promise<void>;
@@ -24,7 +26,7 @@ function isActive(pathname: string, href: string, home: string): boolean {
  * The top bar. On phones the links fold into a menu behind a button; from
  * the `md` width up they sit in one row.
  */
-export function NavBar({ area, home, links, who, aside, signOut }: Props) {
+export function NavBar({ area, home, links, who, account, aside, signOut }: Props) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -63,9 +65,13 @@ export function NavBar({ area, home, links, who, aside, signOut }: Props) {
           {aside}
           <div className="hidden items-center gap-3 md:flex">
             <ThemeToggle />
-            <span className="max-w-48 truncate text-stone-600" title={who}>
+            <Link
+              href={account}
+              className="max-w-48 truncate text-stone-600 hover:text-stone-950 hover:underline"
+              title={`${who}: change your password`}
+            >
               {who}
-            </span>
+            </Link>
             <form action={signOut}>
               <button type="submit" className="text-stone-600 underline hover:text-stone-950">
                 Sign out
@@ -110,7 +116,9 @@ export function NavBar({ area, home, links, who, aside, signOut }: Props) {
             ))}
           </nav>
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-5 py-3 text-sm">
-            <span className="truncate text-stone-600">{who}</span>
+            <Link href={account} className="truncate text-stone-600 underline">
+              {who} · Password
+            </Link>
             <div className="flex items-center gap-3">
               <ThemeToggle />
               <form action={signOut}>

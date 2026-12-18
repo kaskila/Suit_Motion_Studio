@@ -94,6 +94,28 @@ export async function addOwner(brandId: string, _state: ActionState, form: FormD
   return { ok: `Owner added. Temporary password: ${password} (shown once).` };
 }
 
+/**
+ * Give a store owner a temporary password, shown once, for when they cannot
+ * reset it by email (0038). They are signed out everywhere.
+ */
+export async function resetOwnerPassword(brandId: string, userId: string): Promise<ActionState> {
+  const { admin } = await requireAdmin();
+  if (!uuid.safeParse(brandId).success) return { error: 'Store not found.' };
+  const owner = (await admin.users.ofBrand(brandId)).find((o) => o.id === userId);
+  if (!owner) return { error: 'That owner is not part of this store.' };
+  const password = temporaryPassword();
+  try {
+    await admin.users.resetOwnerPassword(userId, await hashPassword(password));
+  } catch (e) {
+    if (e instanceof NotFoundError) return { error: 'That owner has no password sign-in.' };
+    throw e;
+  }
+  revalidatePath(`/admin/brands/${brandId}`);
+  return {
+    ok: `New temporary password for ${owner.email}: ${password} (shown once: give it to them privately). They should change it after signing in, by clicking their email at the top of the page.`,
+  };
+}
+
 export async function changeCredits(
   brandId: string,
   _state: ActionState,
