@@ -287,6 +287,15 @@ export async function findStaleJobs(exec: Executor, olderThan: Date, limit = 100
   return rows.map((r) => r.id);
 }
 
+/** Jobs the worker still has to move: `queued` or `running` (not review, not finished). */
+export async function countUnfinishedJobs(exec: Executor): Promise<number> {
+  const [row] = await exec
+    .select({ n: sql<number>`count(*)::int` })
+    .from(job)
+    .where(inArray(job.status, ['queued', 'running']));
+  return row?.n ?? 0;
+}
+
 // ---------------------------------------------------------------- assets, QA, captions
 
 /** Insert a file record. Writing the same storage key again updates it, so copies can be repeated. */

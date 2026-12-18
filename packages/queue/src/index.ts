@@ -111,6 +111,19 @@ export class PgBossQueue implements JobQueue {
     return this.boss.work(SWEEP_QUEUE, { pollingIntervalSeconds: 10 }, async () => handler());
   }
 
+  /**
+   * `advance-job` messages that wait (now or later), wait for a retry, or run.
+   * Read from the table, not from pg-boss's cached statistics, so it is exact
+   * when the worker decides whether it may rest (docs/decisions/0035).
+   */
+  async pendingAdvanceCount(): Promise<number> {
+    const { rows } = await this.sql.executeSql(
+      `SELECT count(*)::int AS n FROM ${QUEUE_SCHEMA}.job WHERE name = $1 AND state IN ('created', 'retry', 'active')`,
+      [ADVANCE_QUEUE],
+    );
+    return Number((rows[0] as { n: number } | undefined)?.n ?? 0);
+  }
+
   /** Messages waiting or running for one job (for tests and `job status`). */
   async pendingFor(jobId: string): Promise<{ state: string; startAfter: Date }[]> {
     const jobs = await this.boss.findJobs<AdvanceMessage>(ADVANCE_QUEUE, { key: jobId });

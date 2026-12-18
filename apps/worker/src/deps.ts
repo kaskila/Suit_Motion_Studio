@@ -52,7 +52,7 @@ export type Worker = {
   close: () => Promise<void>;
 };
 
-const LEVELS = {
+export const LEVELS = {
   fatal: 'error',
   error: 'error',
   warn: 'warn',

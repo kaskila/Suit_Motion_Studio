@@ -96,9 +96,19 @@ There is no need to create tables: Railway runs the migrations before every depl
    | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | as in Vercel |
    | `WORKER_CONCURRENCY` | `2` (the free plan has 0.5 GB of memory) |
    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | optional: Telegram delivery and alerts |
+   | `WORKER_IDLE_REST_MINUTES` | `5`: rest after 5 minutes without work (item 5 below) |
+   | `WORKER_WAKE_TOKEN` | a new random value, the same on Vercel (item 5 below) |
 
    Only these are needed. Leave out a variable you do not use rather than leaving it empty: an empty required value stops the worker at start-up. The worker does not need `BETTER_AUTH_*`.
 4. Deploy. The first build takes 5–10 minutes (it downloads the depth model). In **Deployments → Logs**, check for `Migrations applied.` in the pre-deploy step and the worker's start-up line after it.
+5. **Rest when idle** ([0035](decisions/0035-rest-when-idle.md)). The worker rests when it has no work, and the website wakes it:
+   - **Settings → Networking → Generate Domain.** Railway asks for the port: enter the one in the deploy log's `wake server listening` line (Railway's `PORT`, usually `8080`). Note the address, e.g. `https://<worker>.up.railway.app`.
+   - **Settings → Serverless:** on. Railway then stops the container when the worker has sent nothing for 5–10 minutes, and starts it on the next request.
+   - **On Vercel:** add `WORKER_WAKE_URL` = `https://<worker>.up.railway.app/wake` and `WORKER_WAKE_TOKEN` = the same value as on Railway, then redeploy.
+   - **Neon:** Branches → `main` → Compute → Edit: maximum **0.25 CU**.
+   - **Check:** `https://<worker>.up.railway.app/health` answers `{"ok":true,...}`. About 15–20 minutes after the last job, the log shows `worker resting`, Railway shows the service as **Sleeping**, and Neon shows the compute as **Idle**. The next job wakes it: the log shows `worker started`.
+
+   Make the token the same way as `BETTER_AUTH_SECRET`. Railway normally sets `PORT` itself; if the worker stops with `WORKER_IDLE_REST_MINUTES needs WORKER_WAKE_TOKEN and PORT`, add `PORT` = `8080`.
 
 ## 5. Running the worker locally instead (optional)
 
@@ -169,14 +179,12 @@ A worker on the laptop does not update itself. After pulling the new code, stop 
 
 ## Database compute: where the worker runs matters
 
-The worker checks the queue every few seconds, so the database stays awake while a worker runs. Neon's Free plan includes 100 compute hours a month per project, and a whole month at the smallest size uses about 180.
+An awake worker checks the queue every second, so the database stays awake while the worker is awake. Neon's Free plan includes 100 compute hours a month per project, and a whole month at the smallest size uses about 180.
 
 | Worker runs | Database awake | On Neon Free |
 | --- | --- | --- |
-| On Railway, all month | All the time | Runs out around day 16 |
+| On Railway, resting when idle (section 4, item 5) | While jobs run, plus about 10 minutes after each burst | About 50 compute hours at 30 separate jobs a day |
+| On Railway, `WORKER_IDLE_REST_MINUTES=0` | All the time | Runs out around day 16 |
 | On the laptop, during working hours (about 10 h a day) | About 300 h a month | About 75 compute hours, within the plan |
 
-Ways to keep jobs running all month:
-- Run the worker on the laptop, and switch to Railway only when needed.
-- Move the production Neon project to the paid usage-based plan. Running all month at the smallest size costs roughly $15 to $25.
-- Change the worker so it stops polling when there is no work, and the web app wakes it when a job starts. This is not built yet.
+A worker that rests starts the first job after a quiet spell about 30–60 seconds later, while Railway and Neon start. Jobs in the same burst do not wait. Website visits also wake the database, for 5 minutes each time.

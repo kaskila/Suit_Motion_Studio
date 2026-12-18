@@ -90,6 +90,22 @@ export const envGroups = {
     FFPROBE_PATH: z.preprocess(blankAsUnset, z.string().min(1).default('ffprobe')),
     /** How many jobs one worker advances at the same time. */
     WORKER_CONCURRENCY: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(32).default(4)),
+    /**
+     * Minutes without work before the worker rests: it stops checking the queue
+     * and closes its database connections, so Neon and Railway can sleep
+     * (docs/decisions/0035). 0 keeps it awake, as on a laptop the website cannot reach.
+     */
+    WORKER_IDLE_REST_MINUTES: z.preprocess(blankAsUnset, z.coerce.number().int().min(0).max(240).default(0)),
+    /** Token the website sends to /wake. Required when the worker rests. */
+    WORKER_WAKE_TOKEN: z.preprocess(blankAsUnset, z.string().min(24).optional()),
+    /** Port for /wake and /health. Railway sets it. */
+    PORT: z.preprocess(blankAsUnset, z.coerce.number().int().min(1).max(65535).optional()),
+  }),
+  /** The website's side of waking a resting worker (docs/decisions/0035). Both or neither. */
+  wake: z.object({
+    /** The worker's wake address, e.g. https://worker.up.railway.app/wake. */
+    WORKER_WAKE_URL: z.preprocess(blankAsUnset, z.url().optional()),
+    WORKER_WAKE_TOKEN: z.preprocess(blankAsUnset, z.string().min(24).optional()),
   }),
   monitoring: z.object({
     SENTRY_DSN: z.url().optional(),

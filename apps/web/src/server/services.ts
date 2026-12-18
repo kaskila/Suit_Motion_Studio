@@ -6,7 +6,7 @@
 import { resolve } from 'node:path';
 import { FAKE_FILES_FOLDER, loadEnv, type Env } from '@sms/config';
 import { createDb, type Db, type DbHandle } from '@sms/db';
-import { systemClock, type PipelineDeps } from '@sms/pipeline';
+import { systemClock, type JobQueue, type PipelineDeps } from '@sms/pipeline';
 import {
   DiskFakeFileStore,
   LogAlerts,
@@ -22,6 +22,7 @@ import {
   type Mailer,
 } from '@sms/providers';
 import { PgBossQueue } from '@sms/queue';
+import { wakeWorker } from './wake';
 
 export type WebEnv = Env<'db' | 'auth' | 'emailOptional' | 'alertsOptional'>;
 
@@ -112,6 +113,20 @@ function build(): Services {
   return { env, db: handle.db, files, localFiles, mailer, alerts, log, queue: startQueue };
 }
 
+/**
+ * The queue as the pipeline sees it, waking a resting worker after each message
+ * (docs/decisions/0035). New jobs, review decisions, replays and KIE callbacks
+ * all reach the worker through here.
+ */
+export function wakingQueue(queue: JobQueue, wake: () => void = wakeWorker): JobQueue {
+  return {
+    advance: async (jobId, delaySeconds) => {
+      await queue.advance(jobId, delaySeconds);
+      wake();
+    },
+  };
+}
+
 /** A part of the pipeline that only the worker has. Calling it is a bug. */
 function workerOnly<T extends object>(what: string): T {
   return new Proxy({} as T, {
@@ -138,7 +153,7 @@ export async function pipelineDeps(): Promise<PipelineDeps> {
     alerts: s.alerts,
     log: s.log,
     clock: systemClock,
-    queue: await s.queue(),
+    queue: wakingQueue(await s.queue()),
     images: workerOnly('images'),
     videos: workerOnly('videos'),
     llm: workerOnly('llm'),

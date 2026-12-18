@@ -51,3 +51,4 @@ Open questions that aren't decided yet are listed in [open-questions.md](open-qu
 | 0032 | [Suit photos upload straight from the browser to R2](0032-direct-uploads-to-r2.md) | **Implemented** | 3, 4 |
 | 0033 | [Hosting: web on Vercel, worker on Railway, production only](0033-hosting-vercel-and-railway.md) | Accepted | 3 |
 | 0034 | [A free 3D-photo loop on every photo job](0034-parallax-3d-photo.md) | **Implemented** | 1, 3, 4 |
+| 0035 | [Rest when idle: the worker sleeps until the website wakes it](0035-rest-when-idle.md) | **Implemented** | 3 |

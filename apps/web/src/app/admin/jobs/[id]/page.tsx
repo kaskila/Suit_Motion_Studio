@@ -9,6 +9,7 @@ import { Card, Field, PageHeader, StatusBadge, inputClass } from '@/components/u
 import { decideJob } from '@/server/actions/admin';
 import { isActive, loadJob } from '@/server/jobs';
 import { requireAdmin } from '@/server/session';
+import { wakeWorker } from '@/server/wake';
 
 export const metadata = { title: 'Job' };
 
@@ -33,6 +34,8 @@ export default async function AdminJobPage({ params }: { params: Promise<{ id: s
   const finished = job.status === 'delivered' || job.status === 'failed' || job.status === 'cancelled';
   const decide = decideJob.bind(null, job.id);
   const canApprove = job.needsReview && (job.currentStep === 'image_qa' || job.currentStep === 'video_qa');
+  // Backup for a lost wake call: an unfinished job starts when someone looks at it.
+  if (isActive(job)) wakeWorker();
 
   return (
     <>

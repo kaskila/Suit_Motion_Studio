@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
-import { AutoRefresh } from '@/components/client-bits';
+import { AutoRefresh, RefreshButton } from '@/components/client-bits';
 import { when } from '@/components/format';
 import { Captions, Outputs, StepProgress } from '@/components/job-parts';
 import { Card, PageHeader, StatusBadge } from '@/components/ui';
 import { isActive, loadJob } from '@/server/jobs';
 import { requireOwner } from '@/server/session';
+import { wakeWorker } from '@/server/wake';
 
 export const metadata = { title: 'Job' };
 
@@ -17,10 +18,14 @@ export default async function StoreJobPage({ params }: { params: Promise<{ id: s
   // A job in review is still being worked on, from the store's side.
   const inReview = job.status === 'needs_review';
   const status = inReview ? 'running' : job.status;
+  // Backup for a lost wake call: an unfinished job starts when someone looks at it.
+  if (isActive(job)) wakeWorker();
 
   return (
     <>
-      {(isActive(job) || inReview) && <AutoRefresh />}
+      {isActive(job) && <AutoRefresh />}
+      {/* Review can take hours: check now and then, and stop after 10 minutes. */}
+      {inReview && <AutoRefresh everySeconds={60} stopAfterSeconds={600} />}
       <PageHeader
         title={`${job.type === 'video' ? 'Video' : 'Photo'} job`}
         subtitle={`Started ${when(job.createdAt)} · ${job.suitType.replace('_', ' ')} · ${job.audience === 'men' ? 'man' : 'woman'}`}
@@ -34,7 +39,8 @@ export default async function StoreJobPage({ params }: { params: Promise<{ id: s
       )}
       {inReview && (
         <p className="mb-6 rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Our team is checking this one by hand before it is delivered. You will get an email.
+          Our team is checking this one by hand before it is delivered. You will get an email.{' '}
+          <RefreshButton />
         </p>
       )}
       <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">

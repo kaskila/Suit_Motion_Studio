@@ -47,6 +47,22 @@ describe('loadEnv', () => {
     expect(env.OPENAI_TEXT_MODEL).toBe('gpt-4.1-mini');
   });
 
+  it('keeps the worker awake unless resting is turned on', () => {
+    const off = loadEnv(['worker'], {});
+    expect(off.WORKER_IDLE_REST_MINUTES).toBe(0);
+    expect(off.WORKER_WAKE_TOKEN).toBeUndefined();
+    expect(off.PORT).toBeUndefined();
+    const on = loadEnv(['worker'], {
+      WORKER_IDLE_REST_MINUTES: '5',
+      WORKER_WAKE_TOKEN: 'x'.repeat(32),
+      PORT: '8080',
+    });
+    expect(on.WORKER_IDLE_REST_MINUTES).toBe(5);
+    expect(on.PORT).toBe(8080);
+    expect(() => loadEnv(['worker'], { WORKER_WAKE_TOKEN: 'short' })).toThrow(/WORKER_WAKE_TOKEN/);
+    expect(loadEnv(['wake'], { WORKER_WAKE_URL: '' }).WORKER_WAKE_URL).toBeUndefined();
+  });
+
   it('chooses OpenAI unless LLM_PROVIDER says anthropic; Claude needs no key on a laptop', () => {
     expect(loadEnv(['llm'], {}).LLM_PROVIDER).toBe('openai');
     expect(loadEnv(['llm'], { LLM_PROVIDER: 'anthropic' }).LLM_PROVIDER).toBe('anthropic');

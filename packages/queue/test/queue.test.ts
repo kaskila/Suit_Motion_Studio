@@ -72,6 +72,25 @@ describe('PgBossQueue', () => {
     await waitFor(() => runsOf(id) === 2);
   });
 
+  it('counts waiting messages, including ones for later', async () => {
+    // Let messages from earlier tests settle, so the count only changes because of this test.
+    let before = -1;
+    await waitFor(async () => {
+      const a = await queue.pendingAdvanceCount();
+      await new Promise((r) => setTimeout(r, 500));
+      before = await queue.pendingAdvanceCount();
+      return a === before;
+    });
+    const id = randomUUID();
+    await queue.advance(id, 600);
+    expect(await queue.pendingAdvanceCount()).toBe(before + 1);
+    // Bring it forward and let it run: the count goes back down.
+    await queue.advance(id);
+    await waitFor(() => runsOf(id) === 1);
+    // Messages from earlier tests may finish meanwhile, so the count can drop below the start.
+    await waitFor(async () => (await queue.pendingAdvanceCount()) <= before);
+  });
+
   it('waits out a delay', async () => {
     const id = randomUUID();
     const asked = Date.now();
