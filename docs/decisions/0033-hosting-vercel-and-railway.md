@@ -53,7 +53,14 @@ The full list of steps is in [../05-deployment.md](../05-deployment.md).
 - `apps/worker/src/main.ts`: the `worker settings` log line (database host, fake mode).
 - `docs/05-deployment.md`: the step-by-step guide.
 
+## First production deploy (2026-12-18)
+Live at `suit-motion-studio.vercel.app`: Neon and R2 in Frankfurt, the worker on Railway. A real photo job with its 3D photo went through end to end. The live setup differs from the plan in three ways:
+- **Railway does not reliably apply `railway.json`,** and stops reading config files on 2027-01-01. The pre-deploy command is therefore set in the service settings, and the Dockerfile is chosen with the `RAILWAY_DOCKERFILE_PATH` variable. `railway.json` stays as a record of the settings.
+- **The service is added to an empty project.** Importing the repository directly made Railway split it into two Railpack services.
+- **The R2 CORS rule needs `content-type` in lowercase.** R2 matches header names letter for letter, and browsers send them in lowercase.
+
 ## Revisit when
 - Railway usage passes the free credit, or the free plan changes. Move to Railway Hobby ($5/month) or Fly.io; it is the same Dockerfile.
 - Stores start paying: add a staging environment, Resend and Sentry.
+- The month's Neon compute nears its limit. An always-on worker uses it up around day 16: upgrade Neon, or pause the worker outside store hours.
 - A custom domain is bought. Update `BETTER_AUTH_URL`, `KIE_CALLBACK_BASE_URL` and the R2 CORS rule.

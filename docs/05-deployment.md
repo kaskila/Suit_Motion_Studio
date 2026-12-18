@@ -33,11 +33,13 @@ There is no need to create tables: Railway runs the migrations before every depl
      {
        "AllowedOrigins": ["https://YOUR-PROJECT.vercel.app"],
        "AllowedMethods": ["PUT"],
-       "AllowedHeaders": ["Content-Type"],
+       "AllowedHeaders": ["content-type"],
        "MaxAgeSeconds": 3600
      }
    ]
    ```
+
+   Write `content-type` in lowercase: R2 matches header names letter for letter, and browsers send the name in lowercase, so `"Content-Type"` blocks every upload.
 
    Browsers upload suit photos straight to R2 ([0032](decisions/0032-direct-uploads-to-r2.md)), so without this rule every upload fails.
 4. **Bucket → Settings → Object lifecycle rules**: add a rule for the prefix `uploads/` that deletes objects after **1 day**. It removes uploads from job forms that were never sent.
@@ -73,14 +75,17 @@ There is no need to create tables: Railway runs the migrations before every depl
 
 ## 4. Railway: the worker
 
-1. **New Project → Deploy from GitHub repo**, then pick `Suit_Motion_Studio`. Railway reads `railway.json`:
-   - it builds `apps/worker/Dockerfile`;
-   - it runs the migrations before each deploy;
-   - it restarts the worker after a crash.
-2. **Variables:**
+1. **New Project → Empty project**, then **+ Create → GitHub Repo → `Suit_Motion_Studio`**. Do not pick the repository on the first screen: Railway then splits the monorepo into a `@sms/web` and a `@sms/worker` service, both built with Railpack, which has no ffmpeg, no depth model and no migration step. The first deploy crashes because nothing is set yet; that is expected.
+2. **Settings** (use the **Filter Settings** box to find each one):
+   - **Root Directory:** empty (the repository root).
+   - **Pre-deploy Command:** `pnpm --filter @sms/worker migrate`. It creates and updates the tables before each deploy. Without it the worker stops at `Failed query: insert into "prompt_version"`.
+   - **Custom Start Command:** empty. The Dockerfile starts the worker.
+   - **Railway Config File:** `/railway.json` (optional). Railway stops reading config files on 2027-01-01, so the settings above and `RAILWAY_DOCKERFILE_PATH` below must not depend on it.
+3. **Variables** (Raw Editor):
 
    | Name | Value |
    | --- | --- |
+   | `RAILWAY_DOCKERFILE_PATH` | `apps/worker/Dockerfile` |
    | `DATABASE_URL` | the same production Neon link |
    | `DATABASE_TRANSPORT` | `tcp` |
    | `FAKE_PROVIDERS` | `0` |
@@ -92,7 +97,8 @@ There is no need to create tables: Railway runs the migrations before every depl
    | `WORKER_CONCURRENCY` | `2` (the free plan has 0.5 GB of memory) |
    | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID` | optional: Telegram delivery and alerts |
 
-3. Deploy. In **Deployments → Logs**, check for `Migrations applied.` in the pre-deploy step and the worker's start-up line after it.
+   Only these are needed. Leave out a variable you do not use rather than leaving it empty: an empty required value stops the worker at start-up. The worker does not need `BETTER_AUTH_*`.
+4. Deploy. The first build takes 5–10 minutes (it downloads the depth model). In **Deployments → Logs**, check for `Migrations applied.` in the pre-deploy step and the worker's start-up line after it.
 
 ## 5. Running the worker locally instead (optional)
 
